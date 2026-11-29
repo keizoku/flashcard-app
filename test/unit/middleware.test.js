@@ -38,3 +38,8 @@ test("MW-06 おためしの説明（/try）と、期限の過ぎたおためし�
   expect(middleware(req("/api/cron/cleanup-guests")).headers.get("location")).toBeNull();
   expect(middleware(req("/tryx")).headers.get("location")).toContain("/login?next=");
 });
+
+test("MW-07 AI のアプリの窓口（/api/mcp）は Cookie がなくても通す（API の鍵で、だれかを決める）。/api/mcpx は通さない", () => {
+  expect(middleware(req("/api/mcp")).headers.get("location")).toBeNull();
+  expect(middleware(req("/api/mcpx")).headers.get("location")).toContain("/login?next=");
+});

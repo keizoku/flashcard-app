@@ -1,18 +1,21 @@
 import { requireAdmin } from "@/lib/admin";
 import { getAdminDaily, getAdminSummary } from "@/lib/adminStats";
+import { listAdminUsers } from "@/lib/adminUsers";
 import { formatDuration } from "@/lib/studyClock";
 import DailyTable from "./DailyTable";
+import UserList from "./UserList";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "管理 | フラッシュカード" };
 
 const DAYS = 30;
 
-// 管理者の画面。ユーザーの数と、どのくらい使われているかを、数だけで出す（だれのデータかは出さない）。
+// 管理者の画面。ユーザーの数と、どのくらい使われているか（全体の数・日ごとの推移）と、利用者の一覧。
+// 一覧の ID を押すと、その人の詳しい画面（users/[id]）を開く。
 // 管理者は環境変数 ADMIN_USERNAMES（ログインの ID）で決める（lib/admin.js）
 export default async function AdminPage() {
   await requireAdmin();
-  const [s, days] = await Promise.all([getAdminSummary(), getAdminDaily({ days: DAYS })]);
+  const [s, days, users] = await Promise.all([getAdminSummary(), getAdminDaily({ days: DAYS }), listAdminUsers()]);
 
   const groups = [
     {
@@ -47,7 +50,7 @@ export default async function AdminPage() {
     <main className="stats-page admin-page">
       <h1>管理</h1>
       <p className="note">
-        数だけを出します（日の区切りは日本時間）。「使った人」は、記憶テストに答えた・勉強時間がある・カードか単語帳を作った人です。
+        日の区切りは日本時間です。「使った人」は、記憶テストに答えた・勉強時間がある・カードか単語帳を作った人です。
         おためしユーザーは1日で消えるので、「使った人」「使われ方」には入れず、始めた回数だけを数えます。
       </p>
 
@@ -67,6 +70,12 @@ export default async function AdminPage() {
             </div>
           </div>
         ))}
+      </section>
+
+      <section aria-labelledby="admin-users">
+        <h2 id="admin-users">利用者（{users.length}人）</h2>
+        <p className="note">最後に使った順です。ID を押すと、その人の詳しい情報と動きを見られます。</p>
+        <UserList users={users} />
       </section>
 
       <section aria-labelledby="admin-daily">

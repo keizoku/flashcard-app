@@ -1,10 +1,13 @@
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import DailyTable from "@/app/admin/DailyTable";
 import AdminPage from "@/app/admin/page";
+import UserList from "@/app/admin/UserList";
+import AdminUserPage from "@/app/admin/users/[id]/page";
 import RootLayout from "@/app/layout";
 import { endGuest, startGuest } from "@/app/try/actions";
 import { isAdmin } from "@/lib/admin";
 import { getAdminDaily, getAdminSummary } from "@/lib/adminStats";
+import { getAdminUser, listAdminUsers } from "@/lib/adminUsers";
 import { getCurrentUser } from "@/lib/auth";
 import { pool } from "@/lib/db";
 import { createCard, createDeck, createUser, formData, loginAs, logoutCookie, resetDb, runAction } from "../helpers.js";
@@ -120,13 +123,14 @@ describe("管理者の画面", () => {
     expect(await isNotFound(AdminPage())).toBe(true);
   });
 
-  test("AD-03 管理者が開くと、全体の数と日ごとの推移を出す。数だけを出し、ユーザーの ID は出さない", async () => {
+  test("AD-03 管理者が開くと、全体の数・日ごとの推移・利用者の一覧を出す", async () => {
     await loginAs(admin);
     const page = await AdminPage();
     const text = textOf(page);
     expect(text).toContain("全体の数");
     expect(text).toContain("日ごとの推移");
-    expect(text).not.toContain("other");
+    expect(text).toContain("利用者（2人）");
+    expect(propsOf(page, UserList).users.map((u) => u.username).sort()).toEqual(["admin", "other"]);
   });
 
   test("AD-04 ヘッダーの「管理」のリンクは、管理者にだけ出す", async () => {
@@ -224,5 +228,102 @@ describe("日ごとの推移", () => {
     const page = await AdminPage();
     const props = propsOf(page, DailyTable);
     expect(props.days).toHaveLength(30);
+  });
+});
+
+const userPage = (id) => AdminUserPage({ params: Promise.resolve({ id: String(id) }) });
+
+describe("利用者の一覧と、利用者ごとの詳しい画面", () => {
+  test("AD-10 一覧には、おためしユーザーも入れ、最後に使った（ログインした）順に並べる。数は1人ずつ、その人の分だけ数える", async () => {
+    const a = await createUser({ username: "a" });
+    const deckA = await createDeck(a.id);
+    const cardA = await createCard(deckA);
+    await pool.query(`UPDATE decks SET created_at = ${ago(60)} WHERE id = $1`, [deckA]);
+    await pool.query(`UPDATE cards SET created_at = ${ago(60)} WHERE id = $1`, [cardA]);
+    await review(deckA, cardA, 1);
+    await review(deckA, cardA, 3);
+    await review(deckA, cardA, 40); // 30日より前（30日の数には入れない）
+    await study(a.id, 120, 3);
+    await study(other.id, 60, 10);
+    const guest = await makeGuest();
+
+    const list = await listAdminUsers();
+    // おためし（今ログイン）→ a（きのう答えた）→ other（10日前）→ admin（使っていない）
+    expect(list.map((u) => u.username)).toEqual([guest.username, "a", "other", "admin"]);
+    expect(list[0].isGuest).toBe(true);
+    const byName = Object.fromEntries(list.map((u) => [u.username, u]));
+    expect(byName.a).toMatchObject({ isGuest: false, decks: 1, cards: 1, reviews30: 2, studySeconds30: 120, activeDays30: 2 });
+    expect(byName.other).toMatchObject({ decks: 0, cards: 0, reviews30: 0, studySeconds30: 60, activeDays30: 1 });
+    expect(byName.admin).toMatchObject({ decks: 0, reviews30: 0, studySeconds30: 0, activeDays30: 0, lastActiveAt: null });
+  });
+
+  test("AD-11 一覧の ID から、その人の詳しい画面（/admin/users/<id>）へ行ける", async () => {
+    const list = await listAdminUsers();
+    const hrefs = hrefsOf(UserList({ users: list }));
+    expect(hrefs.sort()).toEqual([`/admin/users/${admin.id}`, `/admin/users/${other.id}`].sort());
+  });
+
+  test("AD-12 詳しい画面は、管理者でない人には「見つかりません」。ログインしていなければログイン画面へ。いない ID・数でない ID も「見つかりません」", async () => {
+    await expect(runAction(userPage(other.id))).resolves.toEqual({ result: null, redirectTo: "/login" });
+    await loginAs(other);
+    expect(await isNotFound(userPage(other.id))).toBe(true);
+    logoutCookie();
+    await loginAs(admin);
+    expect(await isNotFound(userPage(99999))).toBe(true);
+    expect(await isNotFound(userPage("abc"))).toBe(true);
+    expect(await isNotFound(userPage("1; DROP TABLE users"))).toBe(true);
+    expect(await getAdminUser("0")).toBeNull();
+  });
+
+  test("AD-13 詳しい情報: その人の情報・これまでの数・30日の日ごとの数・動き（日と単語帳ごとにまとめる）。ほかの人のデータは入れない", async () => {
+    const deck = await createDeck(other.id, { name: "Friends S1" });
+    const card = await createCard(deck);
+    await pool.query(`UPDATE decks SET created_at = ${ago(5)} WHERE id = $1`, [deck]);
+    await pool.query(`UPDATE cards SET created_at = ${ago(5)} WHERE id = $1`, [card]);
+    await review(deck, card, 2);
+    await review(deck, card, 2);
+    await pool.query(`INSERT INTO review_logs (card_id, deck_id, remembered, reviewed_at) VALUES ($1, $2, false, ${ago(2)})`, [card, deck]);
+    await study(other.id, 300, 2);
+    await loginAs(other);
+    // ほかの人（admin）のデータ
+    const adminDeck = await createDeck(admin.id, { name: "Admin deck" });
+    const adminCard = await createCard(adminDeck);
+    await review(adminDeck, adminCard, 2);
+    await study(admin.id, 999, 2);
+
+    const data = await getAdminUser(other.id);
+    expect(data.user).toMatchObject({ id: other.id, username: "other", guestExpiresAt: null, sessions: 1, apiKeys: 0 });
+    expect(data.totals).toMatchObject({ decks: 1, cards: 1, reviews: 3, studySeconds: 300 });
+    expect(data.daily).toHaveLength(30);
+    expect(data.daily.at(-3)).toEqual({ day: await jstDay(2), reviews: 3, studySeconds: 300, cardsCreated: 0 });
+    expect(data.daily.at(-6)).toMatchObject({ day: await jstDay(5), cardsCreated: 1 });
+
+    const types = data.events.map((e) => e.type);
+    expect(types[0]).toBe("login");
+    const rev = data.events.filter((e) => e.type === "review");
+    expect(rev).toHaveLength(1);
+    expect(rev[0]).toMatchObject({ deckName: "Friends S1", count: 3, remembered: 2, day: await jstDay(2) });
+    expect(data.events.find((e) => e.type === "study")).toMatchObject({ seconds: 300, kind: "vocab" });
+    expect(data.events.find((e) => e.type === "cards")).toMatchObject({ count: 1, deckName: "Friends S1" });
+    expect(data.events.find((e) => e.type === "deck")).toMatchObject({ deckName: "Friends S1", kind: "video" });
+    expect(data.events.some((e) => e.deckName === "Admin deck")).toBe(false);
+  });
+
+  test("AD-14 詳しい画面には、動きを文で出す。カードの文などの中身は出さない", async () => {
+    const deck = await createDeck(other.id, { name: "Friends S1" });
+    const card = await createCard(deck, { front: "A secret sentence." });
+    await review(deck, card, 0);
+    await pool.query(
+      "INSERT INTO study_time (user_id, deck_id, kind, source, seconds) VALUES ($1, $2, 'listening', 'auto', 600)",
+      [other.id, deck]
+    );
+    await loginAs(admin);
+    const text = textOf(await userPage(other.id));
+    expect(text).toContain("other");
+    expect(text).toContain("この人について");
+    expect(text).toContain("「Friends S1」で記憶テストに 1 問答えた（覚えている 1・覚えていない 0）");
+    expect(text).toContain("「Friends S1」にカードを 1 枚作った");
+    expect(text).toContain("「Friends S1」でリスニング");
+    expect(text).not.toContain("A secret sentence.");
   });
 });

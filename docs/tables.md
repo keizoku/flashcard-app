@@ -119,7 +119,7 @@ PostgreSQL 17。全テーブルの全列を書く。テーブル同士の関係�
 
 ## guest_daily
 
-おためしを始めた回数を、日ごと（日本時間）に数える。管理者の画面（[features.md](features.md#15-管理者の画面appadminlibadminstatsjs)）の「日ごとの推移」で使う。
+おためしを始めた回数を、日ごと（日本時間）に数える。管理者の画面（[features.md](features.md#15-管理者の画面appadminlibadminstatsjslibadminusersjs)）の「日ごとの推移」で使う。
 おためしユーザーと `guest_starts` は1日で消えるので、回数だけをここに残す。だれが始めたか（ユーザー・接続元）は残さない。
 
 | 列 | 型 | NULL | 初期値 | 説明 |
@@ -332,6 +332,40 @@ PostgreSQL 17。全テーブルの全列を書く。テーブル同士の関係�
 - 主キー: `id`
 - 外部キー: `deck_id` → `decks.id`（単語帳を消すと消える）
 - 一意: `(deck_id, position)`
+
+## api_keys
+
+API の鍵（[features.md](features.md#17-ai-のアプリとつなぐlibapikeysjslibmcpjsappapimcp)）。AI のアプリ（MCP のクライアント）から、
+自分の単語帳・カードを読み、記憶テストの結果を記録するときに使う。鍵そのものは保存しない（作ったときに一度だけ画面に出す）。
+
+| 列 | 型 | NULL | 初期値 | 説明 |
+| --- | --- | --- | --- | --- |
+| id | integer | | 連番 | 主キー |
+| user_id | integer | | | 鍵の持ち主 |
+| name | text | | | 鍵の名前（どの AI のアプリで使うか。30文字まで） |
+| key_hash | text | | | 鍵の sha256（16進） |
+| key_prefix | text | | | 鍵の先頭の8文字（`fck_` ＋4文字）。一覧で見分けるため |
+| created_at | timestamptz | | now() | 作った日時 |
+| last_used_at | timestamptz | ○ | | 最後に使った日時。NULL = まだ使っていない |
+
+- 主キー: `id`
+- 外部キー: `user_id` → `users.id`（ユーザーを消すと消える）
+- 一意: `api_keys_hash_idx`（`key_hash`）
+- インデックス: `api_keys_user_idx`（`user_id`）
+- 1人5個まで（`lib/apiKeys.js`）
+
+## api_rate
+
+API の鍵ごとの、1分ごとの呼び出しの回数。使いすぎを止める（1分に60回まで）。1時間より古い行は、呼ばれたときに消す。
+
+| 列 | 型 | NULL | 初期値 | 説明 |
+| --- | --- | --- | --- | --- |
+| key_id | integer | | | API の鍵 |
+| window_start | timestamptz | | | その1分の始まり（`date_trunc('minute', now())`） |
+| count | integer | | 0 | その1分に呼んだ回数 |
+
+- 主キー: `(key_id, window_start)`
+- 外部キー: `key_id` → `api_keys.id`（鍵を消すと消える）
 
 ## schema_migrations
 

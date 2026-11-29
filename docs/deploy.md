@@ -47,7 +47,7 @@ docker run --rm -i postgres:17 psql "ここに Neon の接続の文字列" < fla
 | --- | --- |
 | `DATABASE_URL` | Neon の接続の文字列（`-pooler` の付いたもの） |
 | `APP_URL` | 公開した URL（例: `https://flashcard-app-xxxx.vercel.app`）。リダイレクト先と、ログインの Cookie を HTTPS だけにするのに使う。パスキーもこのドメインに結びつく（URL を変えると、登録したパスキーは使えなくなる）。入れ忘れても、Vercel が教える本番の URL（`VERCEL_PROJECT_PRODUCTION_URL`）を使う（`lib/appUrl.js`）。独自のドメインを使うときは、必ず入れる |
-| `ADMIN_USERNAMES` | **自分のログインの ID**。管理者の画面（`/admin`。ユーザーの数・使われ方の集計）を見られる人。カンマ区切り。空なら、だれも見られない（[auth.md](auth.md#管理者libadminjs)） |
+| `ADMIN_USERNAMES` | **自分のログインの ID**。管理者の画面（`/admin`。ユーザーの数・使われ方の集計と、利用者一人ずつの動き）を見られる人。カンマ区切り。空なら、だれも見られない（[auth.md](auth.md#管理者libadminjs)） |
 
 メールは送らないので、SMTP の設定はいらない。前に入れていた `ALLOWED_EMAILS`・`ADMIN_EMAILS`・`SMTP_*`・`MAIL_FROM` は消してよい（使っていない）。
 
@@ -105,6 +105,18 @@ docker compose exec app node scripts/reset-user.mjs
 - 残すもの: アカウント・パスワード・ログイン
 - 元に戻せないので、自分の ID を入れないよう気をつける
 - 「字幕をコピーする方法」を閉じたことはブラウザの Cookie に残っているので、最初の表示にしたいときは、そのブラウザのこのサイトの Cookie を消すか、シークレットウィンドウで開く
+
+## AI のアプリとつなぐ
+
+アカウントの画面の「AI のアプリとつなぐ（API の鍵）」で鍵を作ると、つなぎ方が出る（[features.md](features.md#17-ai-のアプリとつなぐlibapikeysjslibmcpjsappapimcp)）。
+URL は `https://<公開した URL>/api/mcp`（手元なら `http://localhost:3000/api/mcp`）。
+
+- Claude Code: ターミナルで `claude mcp add --transport http flashcard <URL> --header "Authorization: Bearer <鍵>"`
+- Claude Desktop: 設定 → 開発者 → 構成を編集 で開く `claude_desktop_config.json` の `mcpServers` に、
+  `"flashcard": { "command": "npx", "args": ["-y", "mcp-remote", "<URL>", "--header", "Authorization: Bearer <鍵>"] }` を足す（Node.js が要る）
+- 確かめ方（鍵だけで、ほかには何も要らない）:
+  `curl -s <URL> -H "Authorization: Bearer <鍵>" -H "content-type: application/json" -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'`
+- 鍵は人に見せない。もれたら、アカウントの画面で削除して作り直す
 
 ## 公開したあとに気をつけること
 

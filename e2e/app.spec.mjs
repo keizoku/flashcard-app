@@ -928,7 +928,7 @@ test("UI-26 おためし: 登録せずに試す → 同意して始める → �
   await shot(page, testInfo, "4. 終えると、アカウントと単語帳が削除され、ホームページに戻る");
 });
 
-test("UI-27 管理者の画面: 管理者にだけヘッダーに「管理」が出て、全体の数と日ごとの推移が見える。ほかの人は開けない", async ({ page, context }, testInfo) => {
+test("UI-27 管理者の画面: 管理者にだけヘッダーに「管理」が出て、全体の数・日ごとの推移・利用者の一覧が見える。ID を押すと、その人の詳しい情報と動きが見える。ほかの人は開けない", async ({ page, context }, testInfo) => {
   const admin = await createUser("admin");
   const deck = await createDeck(me.id, { name: "Deck" });
   const card = await createCard(deck, { front: "Hello world." });
@@ -951,9 +951,23 @@ test("UI-27 管理者の画面: 管理者にだけヘッダーに「管理」が
   await expect(page.getByRole("heading", { name: "全体の数" })).toBeVisible();
   await expect(page.getByRole("heading", { name: /日ごとの推移/ })).toBeVisible();
   await expect(page.locator(".stat-tile").filter({ hasText: "登録ユーザー" }).locator(".stat-value")).toHaveText("3");
-  await expect(page.locator(".table-view tbody tr")).toHaveCount(30);
-  await expect(page.getByText("me", { exact: true })).toHaveCount(0);
-  await shot(page, testInfo, "1. 管理者の画面。ユーザーの数・使った人・使われ方と、直近30日の推移（数だけで、だれのデータかは出さない）");
+  await expect(page.locator(".table-view:not(.admin-users) tbody tr")).toHaveCount(30);
+  await shot(page, testInfo, "1. 管理者の画面。ユーザーの数・使った人・使われ方と、直近30日の推移");
+
+  const users = page.locator(".admin-users");
+  await expect(users.locator("tbody tr")).toHaveCount(3);
+  await users.scrollIntoViewIfNeeded();
+  await shot(page, testInfo, "2. 利用者の一覧。最後に使った順。ID を押すと詳しい画面へ");
+  await users.getByRole("link", { name: "me", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/admin/users/${me.id}$`));
+  await expect(page.getByRole("heading", { level: 1, name: "me" })).toBeVisible();
+  await expect(page.getByText("「Deck」で記憶テストに 1 問答えた（覚えている 1・覚えていない 0）")).toBeVisible();
+  await expect(page.getByText("Hello world.")).toHaveCount(0);
+  await shot(page, testInfo, "3. 利用者の詳しい画面。この人について・これまでの数・日ごとの回答数・日ごとの動き（カードの文は出さない）");
+
+  await context.clearCookies();
+  await loginAs(context, me);
+  expect((await page.goto(`/admin/users/${me.id}`)).status()).toBe(404);
 });
 
 test("UI-28 新規登録: ID とパスワードで登録すると、復旧コードが一度だけ出る。パスワードを忘れても、ID と復旧コードで作り直してログインできる", async ({ page }, testInfo) => {
@@ -1019,4 +1033,43 @@ test("UI-29 利用規約: どの画面の下にもリンクがあり、ログイ
   expect(rows[0].terms_version).toBe(1);
   expect(rows[0].terms_agreed_at).not.toBeNull();
   await shot(page, testInfo, "3. 同意すると、ふつうに使える");
+});
+
+test("UI-30 AI のアプリとつなぐ: アカウントの画面で API の鍵を作ると、鍵が一度だけ出て、つなぎ方が出る。その鍵で MCP の窓口から自分の単語帳が読める。削除すると読めなくなる", async ({ page, context, request }, testInfo) => {
+  const user = await createUser("mcpuser");
+  await createDeck(user.id, { name: "Friends S1" });
+  await loginAs(context, user);
+  await page.goto("/account");
+  await expect(page.getByRole("heading", { name: /AI のアプリとつなぐ/ })).toBeVisible();
+  await page.getByLabel(/鍵の名前/).fill("Claude Desktop");
+  await page.getByRole("button", { name: "API の鍵を作る" }).click();
+  await expect(page).toHaveURL(/\/account$/); // 確認のチェックをしないと作れない（ブラウザが止める）
+  await expect(page.getByLabel("API の鍵")).toHaveCount(0);
+  await page.getByLabel(/単語帳・カードの内容が渡り/).check();
+  await page.getByRole("button", { name: "API の鍵を作る" }).click();
+  const keyBox = page.getByLabel("API の鍵");
+  await expect(keyBox).toBeVisible();
+  const key = (await keyBox.textContent()).trim();
+  expect(key).toMatch(/^fck_/);
+  await expect(page.getByText(`claude mcp add --transport http flashcard`)).toBeVisible();
+  await shot(page, testInfo, "1. 鍵ができた。今だけ表示して、AI のアプリでのつなぎ方を出す");
+
+  const call = (k) =>
+    request.post("/api/mcp", {
+      headers: { authorization: `Bearer ${k}`, "content-type": "application/json" },
+      data: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "list_decks", arguments: {} } },
+    });
+  const res = await call(key);
+  expect(res.status()).toBe(200);
+  expect((await res.json()).result.structuredContent.decks.map((d) => d.name)).toEqual(["Friends S1"]);
+
+  await page.reload();
+  await expect(page.getByLabel("API の鍵")).toHaveCount(0); // 鍵そのものは、もう出ない
+  await expect(page.getByText(key.slice(0, 8) + "…", { exact: false })).toBeVisible();
+  await shot(page, testInfo, "2. 一覧には名前と先頭の数文字だけ");
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "削除" }).click();
+  await expect(page.locator(".api-keys li", { hasText: "Claude Desktop" })).toHaveCount(0);
+  expect((await call(key)).status()).toBe(401);
+  await shot(page, testInfo, "3. 削除すると一覧から消え、その鍵では読めない");
 });

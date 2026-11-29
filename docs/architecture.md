@@ -64,10 +64,11 @@ app/                 画面（Next.js App Router）
   stories/new/       覚えた語で物語を作る
   settings/          レベル設定、「知ってる」の語、読み上げの設定
   stats/             統計（勉強時間と、手で時間を足すフォームも）
-  admin/             管理者の画面（ユーザーの数・使われ方の集計。ADMIN_USERNAMES の人だけ）
+  admin/             管理者の画面（ユーザーの数・使われ方の集計、利用者の一覧と一人ずつの動き（users/[id]）。ADMIN_USERNAMES の人だけ）
   api/study-time/    画面から勉強時間を受け取る（POST。sendBeacon で送ってくる）
   api/scenes/[id]/image/  物語の場面の絵を見る（GET）・取り込む（POST）。自分の場面だけ
   api/cron/cleanup-guests/  期限の過ぎたおためしユーザーを削除する（GET。Vercel の Cron が1日1回呼ぶ）
+  api/mcp/           AI のアプリ（MCP のクライアント）の窓口（POST。Cookie ではなく API の鍵で、だれかを決める）
   components/        共通の部品（読み上げ、強調表示、タグ、動画プレーヤー、勉強時間の計測など）
 lib/                 サーバー側のロジック（画面から独立。単体テストの主な対象）
 db/migrations/       テーブルの変更履歴（番号順）
@@ -86,7 +87,9 @@ docs/                設計書
 ## 処理の流れ
 
 画面は Server Component で DB を直接読み、変更は Server Action（`"use server"` の関数）で行う。API のエンドポイントは
-`app/api/` の3つだけ（勉強時間の記録 `study-time`、場面の絵 `scenes/[id]/image`、期限の過ぎたおためしユーザーを消す `cron/cleanup-guests`）。
+`app/api/` の4つだけ（勉強時間の記録 `study-time`、場面の絵 `scenes/[id]/image`、期限の過ぎたおためしユーザーを消す `cron/cleanup-guests`、AI のアプリの窓口 `mcp`）。
+`mcp` は `lib/apiKeys.js`（鍵の確認と回数の制限）と `lib/mcp.js`（JSON-RPC のやりとりとツール）を使う。
+記憶テストの記録は `lib/reviewRecord.js` にまとめ、学習の画面の Server Action と `mcp` の両方が使う。
 
 ```mermaid
 sequenceDiagram
@@ -127,6 +130,7 @@ sequenceDiagram
 | `passwordHash.js` / `username.js` / `recovery.js` | パスワードの決まりとハッシュ / ID の決まり / 復旧コードを作る・ハッシュにする。Next.js の外の道具からも使うので、server-only にしない | |
 | `admin.js` | 管理者をログインの ID で決める（環境変数 `ADMIN_USERNAMES`。空ならだれも管理者でない）、`requireAdmin` | |
 | `adminStats.js` | 管理者の画面の集計（全体の数・日ごとの推移）。数だけを返す | ○ |
+| `adminUsers.js` | 管理者の画面の、利用者の一覧（`listAdminUsers`）と、一人ずつの情報・数・動き（`getAdminUser`） | ○ |
 | `accounts.js` | 登録（ID の重複・登録の回数の制限・以前のデータの引き継ぎ）、ID で探す、復旧コードを新しくする | ○ |
 | `password.js` | パスワードのハッシュ（scrypt） | |
 | `appUrl.js` | このアプリの URL（`APP_URL`、なければ Vercel の本番の URL、なければ localhost）。画面の部品からも使う | |

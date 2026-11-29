@@ -72,11 +72,12 @@ sequenceDiagram
 
 ## 管理者（`lib/admin.js`）
 
-環境変数 `ADMIN_USERNAMES` にログインの ID をカンマ区切りで入れると、その人が管理者になり、管理者の画面（`/admin`、[features.md](features.md#15-管理者の画面appadminlibadminstatsjs)）を開ける。
+環境変数 `ADMIN_USERNAMES` にログインの ID をカンマ区切りで入れると、その人が管理者になり、管理者の画面（`/admin`、[features.md](features.md#15-管理者の画面appadminlibadminstatsjslibadminusersjs)）を開ける。
 空なら、だれも管理者でない。
 
 - 大文字小文字と前後の空白は気にしない。おためしユーザーは管理者にしない
-- 管理者でない人が `/admin` を開くと「見つかりません」（画面があることを知らせない）。ログインしていなければログイン画面へ
+- 管理者でない人が `/admin`・`/admin/users/<id>` を開くと「見つかりません」（画面があることを知らせない）。ログインしていなければログイン画面へ
+- 管理者は、利用者一人ずつの情報と動き（単語帳の名前・数・日時）を見られる。カードの文などの中身は画面に出さない
 
 ## 管理用の道具（`lib/userAdmin.js`、`scripts/`）
 
@@ -163,6 +164,10 @@ sequenceDiagram
   - 設定・「知ってる」の語: `user_id`
   - パスキー: `user_id`（一覧・削除。ログインのときは、端末が示したパスキーの持ち主になる）
 - 他人の単語帳・カードの ID を指定されたら、「見つかりません」と同じ扱いにする（存在するかどうかも教えない）
+- AI のアプリの窓口（`/api/mcp`）は Cookie ではなく API の鍵（`lib/apiKeys.js`）で、だれかを決める。`middleware.js` は通すだけで、
+  窓口の最初に `authenticateApiKey()` で確かめる。読むのはその人の単語帳だけ（`d.user_id = $user`、`deck_id` は `ownsDeck` で確認）。
+  記憶テストの結果を書くのも、その人のカードだけ（`lib/reviewRecord.js` が `d.user_id` で絞る）。
+  API の鍵: `fck_` ＋32バイトのランダムな値。DB には sha256 だけ。おためし中は作れない。利用規約に同意していない人・期限の過ぎたおためしユーザーの鍵は通さない
 
 ## ユーザー管理より前のデータ
 
