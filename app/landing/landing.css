@@ -216,7 +216,8 @@
 .lp .lp-news-title { font-weight: 700; margin: 2px 0 4px; line-height: 1.5; }
 .lp .lp-news-summary { margin: 0; color: var(--muted); font-size: 0.85rem; line-height: 1.6; }
 .lp .lp-news-more { margin: 10px 0 0; font-size: 0.9rem; }
-.lp-news-more a { color: var(--lp-accent); font-weight: 700; text-decoration: none; }
+.lp-news-more a, .lp-request a { color: var(--lp-accent); font-weight: 700; text-decoration: none; }
+.lp .lp-request { margin: 12px 0 0; padding-top: 12px; border-top: 1px solid var(--border); font-size: 0.85rem; color: var(--muted); }
 
 /* 広い画面: 左に紹介、右に「新しくなったこと」（スクロールしても見える） */
 @media (min-width: 1200px) {

@@ -56,6 +56,7 @@ app/                 画面（Next.js App Router）
   try/               登録せずに試す（おためしユーザーを作る・終える）
   terms/             利用規約（ログインしなくても読める）
   releases/          リリースノート「新しくなったこと」（ログインしなくても読める）
+  requests/          機能の要望を出す（ログインしなくても出せる）
   agree/             利用規約への同意（まだ同意していない人は、ほかの画面を開くとここへ）
   decks/[id]/        単語帳画面（カード一覧、解説の取り込み、動画プレーヤー、物語の通し読み・スライド）
     import/          字幕の解析と、候補の文からカードを登録
@@ -65,7 +66,7 @@ app/                 画面（Next.js App Router）
   stories/new/       覚えた語で物語を作る
   settings/          レベル設定、「知ってる」の語、読み上げの設定
   stats/             統計（勉強時間と、手で時間を足すフォームも）
-  admin/             管理者の画面（ユーザーの数・使われ方の集計、利用者の一覧と一人ずつの動き（users/[id]）。ADMIN_USERNAMES の人だけ）
+  admin/             管理者の画面（ユーザーの数・使われ方の集計、利用者の一覧と一人ずつの動き（users/[id]）、機能の要望（requests）。ADMIN_USERNAMES の人だけ）
   api/study-time/    画面から勉強時間を受け取る（POST。sendBeacon で送ってくる）
   api/scenes/[id]/image/  物語の場面の絵を見る（GET）・取り込む（POST）。自分の場面だけ
   api/cron/cleanup-guests/  期限の過ぎたおためしユーザーを削除する（GET。Vercel の Cron が1日1回呼ぶ）
@@ -137,6 +138,7 @@ sequenceDiagram
 | `appUrl.js` | このアプリの URL（`APP_URL`、なければ Vercel の本番の URL、なければ localhost）。画面の部品からも使う | |
 | `passkeys.js` | パスキーの登録・ログイン・一覧・削除（`@simplewebauthn/server`） | ○ |
 | `guest.js` | おためしユーザー（作る・削除する・始められる回数と作れる量の制限・使えない機能） | ○ |
+| `featureRequests.js` | 機能の要望を保存する（接続元ごとの回数の制限）、接続元のハッシュを消す、管理者の画面の集計と一覧。選ぶものの一覧とフォームの確かめ方は `featureRequestOptions.js`（画面でも使う） | ○ |
 | `releaseNotes.js` | リリースノート（新しく使えるようになった機能のお知らせ）の中身と、日付の書き方 | |
 | `terms.js` | 利用規約の版（`TERMS_VERSION`）と日付、同意が必要か（`needsTermsAgreement`） | |
 | `starterDeck.js` | おためしユーザーに最初から入れる単語帳（動画の単語帳の書き出し・物語）を入れる | ○ |

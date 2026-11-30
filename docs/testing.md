@@ -128,6 +128,8 @@ docker compose run --rm e2e
 | 025（メールアドレスから ID へ）が、今までのユーザーをどう変えるか | `db/migration-025.test.js` |
 | 利用規約と同意（登録・おためし・まだ同意していない人・版が上がったとき） | `db/terms.test.js` |
 | AI のアプリとつなぐ（API の鍵・MCP の窓口とツール・ほかの人のデータを読めないこと） | `db/api-mcp.test.js` |
+| 機能の要望（書き方の確かめ・出す・回数の制限・ハッシュを消す・管理者だけが読める） | `db/feature-requests.test.js` |
+| リリースノートとトップページの紹介 | `unit/releases.test.js` |
 | テスト仕様書とテストの ID が同じか（[test-spec](test-spec.md)） | `unit/test-spec.test.js` |
 | 画面の文言に「デッキ」を使わない（「単語帳」と呼ぶ） | `unit/wording.test.js` |
 | 左右のスワイプとタップを ← / → に置きかえる（iPhone・iPad） | `unit/swipe.test.js` |

@@ -1,6 +1,8 @@
+import Link from "next/link";
 import { requireAdmin } from "@/lib/admin";
 import { getAdminDaily, getAdminSummary } from "@/lib/adminStats";
 import { listAdminUsers } from "@/lib/adminUsers";
+import { getRequestSummary } from "@/lib/featureRequests";
 import { formatDuration } from "@/lib/studyClock";
 import DailyTable from "./DailyTable";
 import UserList from "./UserList";
@@ -15,7 +17,12 @@ const DAYS = 30;
 // 管理者は環境変数 ADMIN_USERNAMES（ログインの ID）で決める（lib/admin.js）
 export default async function AdminPage() {
   await requireAdmin();
-  const [s, days, users] = await Promise.all([getAdminSummary(), getAdminDaily({ days: DAYS }), listAdminUsers()]);
+  const [s, days, users, requests] = await Promise.all([
+    getAdminSummary(),
+    getAdminDaily({ days: DAYS }),
+    listAdminUsers(),
+    getRequestSummary(),
+  ]);
 
   const groups = [
     {
@@ -70,6 +77,19 @@ export default async function AdminPage() {
             </div>
           </div>
         ))}
+      </section>
+
+      <section aria-labelledby="admin-requests">
+        <h2 id="admin-requests">機能の要望（{requests.total}件）</h2>
+        <p className="note">
+          {requests.byCategory.length > 0
+            ? `多いもの: ${requests.byCategory
+                .slice(0, 3)
+                .map((c) => `${c.label}（${c.count}件）`)
+                .join("、")}。`
+            : "まだ要望はありません。"}{" "}
+          <Link href="/admin/requests">要望を読む →</Link>
+        </p>
       </section>
 
       <section aria-labelledby="admin-users">

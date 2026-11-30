@@ -261,9 +261,9 @@ describe("おためしユーザーの削除", () => {
     await createGuest({ ip: "192.0.2.21" });
     await pool.query("UPDATE users SET guest_expires_at = now() - interval '1 minute' WHERE id = $1", [g.user.id]);
     let res = await cleanupRoute();
-    expect(await res.json()).toEqual({ deleted: 1 });
+    expect(await res.json()).toEqual({ deleted: 1, forgotten: 0 });
     res = await cleanupRoute();
-    expect(await res.json()).toEqual({ deleted: 0 });
+    expect(await res.json()).toEqual({ deleted: 0, forgotten: 0 });
     expect(await count("SELECT count(*)::int AS n FROM users WHERE guest_expires_at IS NOT NULL")).toBe(1);
   });
 

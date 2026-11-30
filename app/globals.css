@@ -1099,3 +1099,28 @@ kbd {
 .release-summary { margin: 0 0 8px; }
 .release ul { margin: 0; padding-left: 1.2em; color: var(--muted); font-size: 0.92rem; }
 .release ul li { margin: 4px 0; }
+
+/* 機能の要望（app/requests/） */
+.request-link { margin: 24px 0 0; text-align: center; }
+.request-notes { margin: 0 0 20px; padding-left: 1.2em; color: var(--muted); font-size: 0.9rem; }
+.request-notes li { margin: 4px 0; }
+.request-form { display: grid; gap: 16px; }
+.request-form fieldset { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin: 0; display: grid; gap: 6px; }
+.request-form legend { font-weight: 700; padding: 0 4px; }
+.request-form textarea, .request-form select { width: 100%; box-sizing: border-box; font: inherit; }
+.request-form .note.small { margin: 0; }
+.request-choice { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+.request-devices { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.request-done { border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+.request-done-title { font-weight: 700; margin: 0 0 8px; }
+.req-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.req { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; background: var(--card); }
+.req-importance-3 { border-left: 4px solid var(--time-listening); }
+.req-meta { margin: 0 0 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.req-meta .badge { margin-left: 0; }
+.req-importance { font-size: 0.8rem; color: var(--muted); }
+.req dl { margin: 0; display: grid; grid-template-columns: 7em 1fr; gap: 4px 10px; font-size: 0.92rem; }
+.req dt { color: var(--muted); }
+.req dd { margin: 0; overflow-wrap: anywhere; }
+.req-foot { margin: 8px 0 0; font-size: 0.8rem; color: var(--muted); }
+.req-filter { font-size: 0.85rem; font-weight: normal; margin-left: 8px; color: var(--muted); }

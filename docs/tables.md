@@ -28,6 +28,9 @@ PostgreSQL 17。全テーブルの全列を書く。テーブル同士の関係�
 | [known_words](#known_words) | 「知ってる」を押した語 | 002 |
 | [study_time](#study_time) | 勉強時間（単語・リスニング） | 017 |
 | [story_scenes](#story_scenes) | 物語の場面と、場面の絵 | 018 |
+| [api_keys](#api_keys) | API の鍵（AI のアプリとつなぐ） | 027（028・029 で列を変更） |
+| [api_rate](#api_rate) | API の鍵ごと・1分ごとの呼び出しの回数 | 027 |
+| [feature_requests](#feature_requests) | 機能の要望 | 030 |
 | [schema_migrations](#schema_migrations) | 当てたマイグレーション | `scripts/migrate.mjs` |
 
 ---
@@ -366,6 +369,29 @@ API の鍵ごとの、1分ごとの呼び出しの回数。使いすぎを止め
 
 - 主キー: `(key_id, window_start)`
 - 外部キー: `key_id` → `api_keys.id`（鍵を消すと消える）
+
+## feature_requests
+
+機能の要望（[features.md](features.md#18-機能の要望libfeaturerequestsjsapprequests)）。利用者が `/requests` から、分類された形で出す。ログインしていなくても出せる。
+返事はしない（吸い上げのための仕組み）。管理者の画面（`/admin/requests`）で読む。
+
+| 列 | 型 | NULL | 初期値 | 説明 |
+| --- | --- | --- | --- | --- |
+| id | bigint | | 連番 | 主キー |
+| user_id | integer | ○ | | 出した人。ログインしていなければ NULL。アカウントを消すと NULL になる（要望は残す） |
+| category | text | | | 何についての要望か（`make` 字幕からカードを作る / `study` 記憶テスト / `video` 動画・リスニング / `speech` 読み上げ / `translate` 和訳・解説 / `story` 物語 / `stats` 統計・勉強時間 / `shared` みんなの単語帳 / `mobile` スマートフォン・タブレット / `account` 登録・ログイン / `other` その他。`lib/featureRequestOptions.js`） |
+| kind | text | | | どんな要望か（`new` 新しい機能 / `improve` 今の機能を良く / `confusing` わかりにくい / `bug` うまく動かない） |
+| importance | smallint | | | どのくらい大事か（1 あるとうれしい / 2 ないと不便 / 3 ないと使い続けにくい） |
+| situation | text | | | どんなときに困るか（1〜300文字。改行と空白はまとめる） |
+| wish | text | | | どうなるとうれしいか（1〜300文字） |
+| devices | text[] | | '{}' | 使っている端末（`pc` / `phone` / `tablet`。なくてもよい） |
+| ip_hash | text | ○ | | 接続元のハッシュ（同じ接続元から1日5件までにするため）。1日たったら、1日1回の片付けで NULL にする |
+| created_at | timestamptz | | now() | 出した日時 |
+
+- 主キー: `id`
+- 外部キー: `user_id` → `users.id`（ユーザーを消すと NULL）
+- チェック: `importance` は 1〜3、`situation`・`wish` は1〜300文字
+- インデックス: `feature_requests_created_at_idx`（`created_at`）、`feature_requests_ip_idx`（`ip_hash, created_at`。ハッシュのある行だけ）
 
 ## schema_migrations
 

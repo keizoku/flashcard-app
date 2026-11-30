@@ -80,6 +80,9 @@ export default async function Home({ searchParams }) {
           <DeckList decks={decksWithProgress} />
         </>
       )}
+      <p className="request-link note small">
+        ほしい機能・使いにくいところは <Link href="/requests">機能の要望</Link> から送れます。
+      </p>
     </main>
   );
 }

@@ -5,7 +5,7 @@ import { NextResponse } from "next/server";
 const SESSION_COOKIE = "flashcard_session";
 // /try はおためしの説明、/terms は利用規約（登録の前に読む）、/api/cron は期限の過ぎたおためしユーザーを消す処理（Vercel の Cron が呼ぶ）、
 // /api/mcp は AI のアプリの窓口（Cookie ではなく API の鍵で確かめる）
-const PUBLIC_PATHS = ["/login", "/signup", "/forgot-password", "/try", "/terms", "/releases", "/api/cron", "/api/mcp"];
+const PUBLIC_PATHS = ["/login", "/signup", "/forgot-password", "/try", "/terms", "/releases", "/requests", "/api/cron", "/api/mcp"];
 
 export function middleware(request) {
   const { pathname, search } = request.nextUrl;

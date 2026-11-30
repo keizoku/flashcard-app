@@ -25,6 +25,7 @@ erDiagram
   decks ||--o{ story_scenes : "物語の場面と絵"
   users ||--o{ api_keys : "API の鍵"
   api_keys ||--o{ api_rate : "1分ごとの回数"
+  users |o--o{ feature_requests : "機能の要望（消しても要望は残る）"
 ```
 
 - ユーザーを消すと、そのユーザーの単語帳・カード・設定などはすべて消える（`ON DELETE CASCADE`）。
@@ -76,6 +77,7 @@ erDiagram
 | 027_api_keys.sql | API の鍵（api_keys。鍵の sha256 だけを保存）と、鍵ごと・1分ごとの呼び出しの回数（api_rate） |
 | 028_api_key_write.sql | API の鍵で記憶テストの結果も書けるか（api_keys.can_write）。前からの鍵は読むだけ（false） |
 | 029_api_key_single.sql | API の鍵を一種類に戻す（api_keys.can_write を消す）。どの鍵でも、読むことと記憶テストの結果を書くことができる |
+| 030_feature_requests.sql | 機能の要望（feature_requests）。ログインしていなくても出せる。接続元のハッシュは1日で消す |
 
 決まり:
 - 当てたファイルは書き換えない。直すときは次の番号のファイルを足す

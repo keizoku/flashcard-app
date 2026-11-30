@@ -1084,3 +1084,36 @@ test("UI-30 AI のアプリとつなぐ: アカウントの画面で API の鍵�
   expect((await call(key)).status()).toBe(401);
   await shot(page, testInfo, "3. 削除すると一覧から消え、その鍵では読めない");
 });
+
+test("UI-31 機能の要望: ログインしていない人が、トップのリンクから要望の画面を開き、選んで短く書いて送る。管理者は要望の画面で読める", async ({ page, context }, testInfo) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "機能の要望を送る →" }).click();
+  await expect(page).toHaveURL(/\/requests$/);
+  await expect(page.getByText("一つ一つにお返事はしません")).toBeVisible();
+
+  await page.locator('select[name="category"]').selectOption("study");
+  await page.getByLabel("新しい機能がほしい").check();
+  await page.locator('textarea[name="situation"]').fill("記憶テストのとき、前のカードに戻れない");
+  await page.locator('textarea[name="wish"]').fill("← で前のカードに戻れるとうれしい");
+  await page.getByLabel("ないと不便").check();
+  await page.getByLabel("スマートフォン").check();
+  await shot(page, testInfo, "1. 要望の画面。分類・種類・大事さを選び、短い文を2つ書く");
+  await page.getByRole("button", { name: "要望を送る" }).click();
+  await expect(page.getByText("要望を受け付けました。ありがとうございます。")).toBeVisible();
+  await shot(page, testInfo, "2. 送ると、お礼と「お返事はできない」ことが出る");
+  const { rows } = await db().query("SELECT user_id, category, kind, importance, devices FROM feature_requests");
+  expect(rows).toEqual([{ user_id: null, category: "study", kind: "new", importance: 2, devices: ["phone"] }]);
+
+  await page.getByRole("button", { name: "別の要望も出す" }).click();
+  await expect(page.getByRole("button", { name: "要望を送る" })).toBeVisible();
+
+  const admin = await createUser("admin");
+  await loginAs(context, admin);
+  await page.goto("/admin");
+  await page.getByRole("link", { name: "要望を読む →" }).click();
+  await expect(page).toHaveURL(/\/admin\/requests$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("機能の要望（1件）");
+  await expect(page.locator(".req")).toContainText("← で前のカードに戻れるとうれしい");
+  await expect(page.locator(".req")).toContainText("ログインしていない人");
+  await shot(page, testInfo, "3. 管理者の要望の画面。分類ごとの数と、要望の一覧");
+});

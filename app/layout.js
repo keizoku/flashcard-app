@@ -58,6 +58,7 @@ export default async function RootLayout({ children }) {
         <footer className="site-footer">
           <span>無料・実験中のサービスです。何も保証しません。</span>
           <Link href="/releases">新しくなったこと</Link>
+          <Link href="/requests">機能の要望</Link>
           <Link href="/terms">利用規約</Link>
         </footer>
       </body>

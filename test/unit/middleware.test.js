@@ -48,3 +48,9 @@ test("MW-08 リリースノート（/releases）は、ログインしていな�
   expect(middleware(req("/releases")).headers.get("location")).toBeNull();
   expect(middleware(req("/releasesx")).headers.get("location")).toContain("/login?next=");
 });
+
+test("MW-09 機能の要望（/requests）は、ログインしていなくても通す。/requestsx・管理者の /admin/requests は通さない", () => {
+  expect(middleware(req("/requests")).headers.get("location")).toBeNull();
+  expect(middleware(req("/requestsx")).headers.get("location")).toContain("/login?next=");
+  expect(middleware(req("/admin/requests")).headers.get("location")).toContain("/login?next=");
+});

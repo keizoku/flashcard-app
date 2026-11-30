@@ -65,6 +65,9 @@ export default function Landing() {
           <p className="lp-news-more">
             <Link href="/releases">すべてのお知らせを見る →</Link>
           </p>
+          <p className="lp-request">
+            ほしい機能はありますか？ <Link href="/requests">機能の要望を送る →</Link>
+          </p>
         </div>
       </aside>
 
