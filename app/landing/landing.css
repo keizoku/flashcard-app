@@ -171,15 +171,86 @@
 .lp-final { text-align: center; padding-bottom: 96px; }
 .lp-final p { color: var(--muted); }
 
+/* 教科書の学習とのちがい */
+.lp-compare { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 8px 18px; }
+.lp-compare-row { display: grid; grid-template-columns: 4.5em 1fr 1fr; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 0.95rem; }
+.lp-compare-row:last-child { border-bottom: none; }
+.lp-compare-row > span:first-child { color: var(--muted); font-size: 0.85rem; }
+.lp-compare-row > span:nth-child(2) { color: var(--muted); }
+.lp-compare-row > span:nth-child(3) { font-weight: 700; }
+.lp-compare-head > span { font-size: 0.8rem !important; color: var(--muted) !important; font-weight: 700; }
+.lp-compare-head > span:nth-child(3) { color: var(--lp-accent) !important; }
+
+/* 見る → 拾う → 覚える → また見る */
+.lp-loop { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.lp-loop li { position: relative; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 22px; }
+.lp-loop li p:last-child { margin: 0; color: var(--muted); font-size: 0.92rem; }
+.lp-loop li:not(:last-child)::after {
+  content: "→";
+  position: absolute;
+  right: -14px;
+  top: 30px;
+  color: var(--lp-accent);
+  font-weight: 700;
+}
+.lp-loop li:last-child .lp-step-num::after { content: " ↺"; font-size: 0.8rem; }
+.lp .lp-loop-note { text-align: center; color: var(--muted); margin: 28px auto 0; max-width: 40em; }
+
+/* 時間と理解度の見え方 */
+.lp-meter { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; display: grid; gap: 14px; }
+.lp-meter-row { display: grid; grid-template-columns: 6.5em 1fr 5.5em; gap: 10px; align-items: center; font-size: 0.9rem; }
+.lp-meter-label { color: var(--muted); }
+.lp-meter-bar { height: 10px; border-radius: 5px; background: var(--border); overflow: hidden; }
+.lp-meter-bar > span { display: block; height: 100%; background: var(--time-vocab); border-radius: 5px; }
+.lp-meter-listening > span { background: var(--time-listening); }
+.lp-meter-value { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.lp .lp-meter-caption { color: var(--muted); font-size: 0.8rem; text-align: center; margin: 0; }
+
+/* 新しくなったこと（横の列） */
+.lp-aside { padding: 0 20px; max-width: 1040px; margin: 0 auto; width: 100%; box-sizing: border-box; }
+.lp-aside-inner { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; }
+.lp .lp-aside h2 { font-size: 1.05rem; margin: 0 0 10px; }
+.lp-news { list-style: none; padding: 0; margin: 0; }
+.lp-news li { padding: 10px 0; border-top: 1px solid var(--border); }
+.lp-news time { color: var(--muted); font-size: 0.78rem; }
+.lp .lp-news-title { font-weight: 700; margin: 2px 0 4px; line-height: 1.5; }
+.lp .lp-news-summary { margin: 0; color: var(--muted); font-size: 0.85rem; line-height: 1.6; }
+.lp .lp-news-more { margin: 10px 0 0; font-size: 0.9rem; }
+.lp-news-more a { color: var(--lp-accent); font-weight: 700; text-decoration: none; }
+
+/* 広い画面: 左に紹介、右に「新しくなったこと」（スクロールしても見える） */
+@media (min-width: 1200px) {
+  .lp-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 280px;
+    column-gap: 28px;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 24px;
+    box-sizing: border-box;
+  }
+  .lp-layout > :not(.lp-aside) { grid-column: 1; width: 100%; box-sizing: border-box; }
+  .lp-layout > .lp-band { border-radius: 18px; }
+  .lp-aside { grid-column: 2; grid-row: 1 / span 99; align-self: start; position: sticky; top: 20px; padding: 64px 0 0; margin: 0; max-width: none; }
+}
+/* 狭い画面: はじめの画面のすぐ下に、見出しだけの短い一覧で出す */
+@media (max-width: 1199px) {
+  .lp .lp-news-summary { display: none; }
+}
+
 /* 狭い画面 */
 @media (max-width: 860px) {
   .lp-hero, .lp-split { grid-template-columns: 1fr; gap: 36px; }
   .lp-grid-3 { grid-template-columns: 1fr; }
-  .lp-steps { grid-template-columns: 1fr 1fr; }
+  .lp-steps, .lp-loop { grid-template-columns: 1fr 1fr; }
+  .lp-loop li::after { display: none; }
+  .lp-news { grid-template-columns: 1fr; }
   .lp-section, .lp-hero, .lp-final { padding: 52px 16px; }
+  .lp-aside { padding: 0 16px; }
 }
 @media (max-width: 520px) {
-  .lp-steps { grid-template-columns: 1fr; }
+  .lp-steps, .lp-loop { grid-template-columns: 1fr; }
+  .lp-compare-row { grid-template-columns: 3.5em 1fr 1fr; gap: 8px; font-size: 0.88rem; }
   .lp-button { width: 100%; text-align: center; }
 }
 @media (prefers-reduced-motion: reduce) {

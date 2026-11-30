@@ -220,10 +220,11 @@ test("UI-07 単語帳の共有: 表示名を決めて公開すると、ほかの
   expect(rows).toEqual([{ user_id: other.id, source_deck_id: deck, cards: 2 }]);
 });
 
-test("UI-08 ホームページ: ログインしていない人がトップを開くと、アプリの紹介が出る。見本のカードをさわれて、登録へ進める", async ({ page }, testInfo) => {
+test("UI-08 ホームページ: ログインしていない人がトップを開くと、イマージョン学習のための単語帳としての紹介が出る。見本のカードをさわれて、新しくなったことからリリースノートへ、登録へ進める", async ({ page }, testInfo) => {
   await page.goto("/");
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("好きな動画が");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("英語の動画に");
+  await expect(page.getByText("イマージョン学習のための単語帳")).toBeVisible();
   await expect(page.getByText("私の単語帳")).toHaveCount(0);
   await shot(page, testInfo, "1. ログインしていないと、トップにホームページが出る（全体）");
 
@@ -245,9 +246,19 @@ test("UI-08 ホームページ: ログインしていない人がトップを開
   await testInfo.attach("4. スマートフォンの幅（はじめの画面）", { body: await page.screenshot(), contentType: "image/png" });
   await page.setViewportSize({ width: 1100, height: 800 });
 
+  await page.locator(".lp-news").scrollIntoViewIfNeeded();
+  await expect(page.locator(".lp-news li")).toHaveCount(3);
+  await testInfo.attach("5. 新しくなったこと（新しい3つを短く）", { body: await page.locator(".lp-news").screenshot(), contentType: "image/png" });
+  await page.getByRole("link", { name: "すべてのお知らせを見る →" }).click();
+  await expect(page).toHaveURL(/\/releases$/);
+  await expect(page.getByRole("heading", { level: 1, name: "新しくなったこと" })).toBeVisible();
+  expect(await page.locator(".release").count()).toBeGreaterThan(3);
+  await shot(page, testInfo, "6. リリースノートの画面。ログインしていなくても見られ、全部のお知らせをくわしく出す");
+
+  await page.goto("/");
   await page.locator(".lp-hero").getByRole("link", { name: "無料で始める" }).click();
   await expect(page).toHaveURL(/\/signup$/);
-  await shot(page, testInfo, "5. 「無料で始める」で、新規登録の画面へ");
+  await shot(page, testInfo, "7. 「無料で始める」で、新規登録の画面へ");
 });
 
 test("UI-09 ログインしているときのトップは、今までどおり単語帳の一覧", async ({ page, context }, testInfo) => {

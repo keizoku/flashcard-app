@@ -7,7 +7,7 @@ import "./globals.css";
 
 export const metadata = {
   title: "フラッシュカード",
-  description: "暗記カードアプリ",
+  description: "イマージョン学習のための単語帳。YouTube の字幕から、ちょうどいい1語を拾って覚えるアプリ",
 };
 
 export default async function RootLayout({ children }) {
@@ -57,6 +57,7 @@ export default async function RootLayout({ children }) {
         {/* どの画面にも、無料・実験中であることと、利用規約へのリンクを出す */}
         <footer className="site-footer">
           <span>無料・実験中のサービスです。何も保証しません。</span>
+          <Link href="/releases">新しくなったこと</Link>
           <Link href="/terms">利用規約</Link>
         </footer>
       </body>

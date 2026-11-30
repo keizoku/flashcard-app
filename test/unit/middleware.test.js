@@ -43,3 +43,8 @@ test("MW-07 AI のアプリの窓口（/api/mcp）は Cookie がなくても通�
   expect(middleware(req("/api/mcp")).headers.get("location")).toBeNull();
   expect(middleware(req("/api/mcpx")).headers.get("location")).toContain("/login?next=");
 });
+
+test("MW-08 リリースノート（/releases）は、ログインしていなくても通す。/releasesx は通さない", () => {
+  expect(middleware(req("/releases")).headers.get("location")).toBeNull();
+  expect(middleware(req("/releasesx")).headers.get("location")).toContain("/login?next=");
+});
