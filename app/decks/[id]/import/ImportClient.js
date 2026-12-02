@@ -8,6 +8,7 @@ import SpeakButton from "@/app/components/SpeakButton";
 import { displayTarget, levelLabel } from "@/lib/format";
 import { formatTime, parseVideoId, videoUrl } from "@/lib/youtube";
 import { analyzeTranscript, importSentences, markKnown, registerCards } from "./actions";
+import TranscriptAiPanel from "./TranscriptAiPanel";
 
 const STAGES = [1, 2, 3];
 
@@ -16,7 +17,8 @@ function firstStageWithCandidates(stages) {
   return STAGES.find((n) => stages[n]?.length > 0) ?? 1;
 }
 
-export default function ImportClient({ deckId, initialUrl, initialText }) {
+// aiStatus: AI のアプリとつないでいれば、字幕の整えの依頼の状態（つないでいなければ null）
+export default function ImportClient({ deckId, initialUrl, initialText, aiStatus = null }) {
   const router = useRouter();
   const [text, setText] = useState(initialText);
   const [url, setUrl] = useState(initialUrl);
@@ -215,6 +217,9 @@ export default function ImportClient({ deckId, initialUrl, initialText }) {
       {result && (
         <section>
           <Overview result={result} />
+          {result.sentencePrompts && aiStatus && (
+            <TranscriptAiPanel deckId={deckId} initialStatus={aiStatus} onDone={() => analyze(true)} />
+          )}
           {result.sentencePrompts && (
             <SentencePanel
               prompts={result.sentencePrompts}

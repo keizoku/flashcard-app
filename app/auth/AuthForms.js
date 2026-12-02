@@ -191,7 +191,7 @@ export function ChangePasswordForm() {
   );
 }
 
-// 復旧コードを作り直す（アカウントの画面）
+// 復旧コードを作り直す（設定の画面）
 export function RegenerateRecoveryForm() {
   const [state, action, pending] = useActionState(regenerateRecoveryCode, { error: null, version: 0 });
   return (

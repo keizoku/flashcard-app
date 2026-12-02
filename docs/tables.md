@@ -32,6 +32,7 @@ PostgreSQL 17。全テーブルの全列を書く。テーブル同士の関係�
 | [api_rate](#api_rate) | API の鍵ごと・1分ごとの呼び出しの回数 | 027 |
 | [feature_requests](#feature_requests) | 機能の要望 | 030 |
 | [card_ai_requests](#card_ai_requests) | 「AI に頼む」カードの解説の依頼（試作） | 031 |
+| [transcript_ai_requests](#transcript_ai_requests) | 「AI に頼む」字幕の整えの依頼（試作） | 033 |
 | [oauth_clients](#oauth_clients) | つなぎに来るアプリの情報の控え（OAuth） | 032 |
 | [oauth_connections](#oauth_connections) | 利用者が許可した接続（OAuth） | 032 |
 | [oauth_codes](#oauth_codes) | 許可のコード（OAuth） | 032 |
@@ -412,6 +413,25 @@ API の鍵ごとの、1分ごとの呼び出しの回数。使いすぎを止め
 - 主キー: `card_id`
 - 外部キー: `card_id` → `cards.id`（カードを消すと消える）
 - インデックス: `card_ai_requests_pending_idx`（`requested_at, card_id`。`done_at` が NULL の行だけ）
+
+## transcript_ai_requests
+
+字幕の整えを、つないだ AI のアプリに頼んだ記録（試作。[features.md](features.md#字幕の整えを-ai-に頼む試作libtranscriptairequestsjsappdecksidimporttranscriptaipaneljs)）。
+1冊に1行。もう一度頼むと同じ行を使う。長い字幕は何回かに分けて渡し、全部の回がそろったら単語帳の整えた文（`decks.sentences`）に入れる。
+
+| 列 | 型 | NULL | 初期値 | 説明 |
+| --- | --- | --- | --- | --- |
+| deck_id | integer | | | 頼んだ単語帳 |
+| transcript_hash | text | | | 頼んだときの字幕の sha256。今の字幕とちがえば、この依頼は使わない |
+| level_label | text | | | 頼んだときのレベル（「英検2級（約 5,000 語）」など。AI に渡す） |
+| parts | integer | | | 何回に分けて渡すか |
+| results | jsonb | | | 回ごとの答え（整えた文の配列）。まだの回は null |
+| requested_at | timestamptz | | now() | 頼んだ日時 |
+| done_at | timestamptz | ○ | | 全部の回がそろって、整えた文に入れた日時。NULL = まだ |
+
+- 主キー: `deck_id`
+- 外部キー: `deck_id` → `decks.id`（単語帳を消すと消える）
+- チェック: `parts` は 1〜200
 
 ## oauth_clients
 

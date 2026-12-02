@@ -8,6 +8,11 @@ import { analyzeWithState, loadContext } from "@/lib/comprehension";
 import { buildSentencePrompts, parseAiSentences, saveSentences } from "@/lib/sentences";
 import { replaceCardTargets } from "@/lib/targets";
 import { MAX_STAGE, MAX_TRANSCRIPT_LENGTH, parseSegments } from "@/lib/transcript";
+import {
+  cancelTranscriptSentences,
+  getTranscriptAiStatus,
+  requestTranscriptSentences,
+} from "@/lib/transcriptAiRequests";
 import { parseVideoId } from "@/lib/youtube";
 
 const MAX_TEXT_LENGTH = 500;
@@ -180,4 +185,26 @@ export async function registerCards({ deckId: deckIdArg, items }) {
   revalidatePath(`/decks/${deckId}`);
   revalidatePath("/");
   return { error: null, count: cards.length };
+}
+
+// ---- 字幕の整えを AI のアプリに頼む（試作） ----------------------------------
+export async function askAiTranscript(deckIdArg) {
+  const { user, deckId } = await ownedDeck(deckIdArg);
+  if (!deckId) return { error: "この単語帳は見つかりません" };
+  const r = await requestTranscriptSentences(user.id, deckId);
+  if (r.error) return r;
+  return { error: null, ...(await getTranscriptAiStatus(user.id, deckId)) };
+}
+
+export async function cancelAiTranscript(deckIdArg) {
+  const { user, deckId } = await ownedDeck(deckIdArg);
+  if (!deckId) return { error: "この単語帳は見つかりません" };
+  await cancelTranscriptSentences(user.id, deckId);
+  return { error: null, ...(await getTranscriptAiStatus(user.id, deckId)) };
+}
+
+export async function transcriptAiStatus(deckIdArg) {
+  const { user, deckId } = await ownedDeck(deckIdArg);
+  if (!deckId) return { error: "この単語帳は見つかりません" };
+  return { error: null, ...(await getTranscriptAiStatus(user.id, deckId)) };
 }

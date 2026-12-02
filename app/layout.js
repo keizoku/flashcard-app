@@ -23,8 +23,8 @@ export default async function RootLayout({ children }) {
                 <>
                   <Link href="/shared">みんなの単語帳</Link>
                   <Link href="/stats">統計</Link>
-                  <Link href="/settings">レベル設定</Link>
-                  <Link href="/account" className="nav-guest" title="おためし中。期限が来ると、アカウントごと削除されます">
+                  <Link href="/settings">設定</Link>
+                  <Link href="/settings#account" className="nav-guest" title="おためし中。期限が来ると、アカウントごと削除されます">
                     おためし中（あと {guestHoursLeft(user.guestExpiresAt)} 時間）
                   </Link>
                 </>
@@ -32,13 +32,11 @@ export default async function RootLayout({ children }) {
                 <>
                   <Link href="/shared">みんなの単語帳</Link>
                   <Link href="/stats">統計</Link>
-                  <Link href="/settings">レベル設定</Link>
+                  {/* レベル・読み上げ・アカウント・AI とのつなぎを、1つの「設定」にまとめる。
+                      ログインの ID も表示名も出さない（画面を人に見られても大丈夫なように。何の画面かもわかりやすい） */}
+                  <Link href="/settings">設定</Link>
                   {/* 管理者（ADMIN_USERNAMES の人）にだけ出す */}
                   {isAdmin(user) && <Link href="/admin">管理</Link>}
-                  {/* ログインの ID は出さない（画面を人に見られても大丈夫なように）。表示名がなければ「アカウント」 */}
-                  <Link href="/account" className="nav-account" title="アカウント（表示名・パスワードの変更）">
-                    {user.displayName ?? "アカウント"}
-                  </Link>
                   <form action={logout} className="nav-logout">
                     <button type="submit">ログアウト</button>
                   </form>

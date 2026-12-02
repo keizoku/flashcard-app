@@ -3,7 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { pool } from "@/lib/db";
+import { hasAiConnection } from "@/lib/oauth";
 import { getSettings } from "@/lib/settings";
+import { getTranscriptAiStatus } from "@/lib/transcriptAiRequests";
 import { CAPTION_HELP_CLOSED, CAPTION_HELP_COOKIE } from "@/lib/uiPrefs";
 import { videoUrl } from "@/lib/youtube";
 import CaptionHelp from "./CaptionHelp";
@@ -24,6 +26,7 @@ export default async function ImportPage({ params }) {
   const deck = rows[0];
   if (!deck) notFound();
   const settings = await getSettings(user.id);
+  const aiStatus = (await hasAiConnection(user.id)) ? await getTranscriptAiStatus(user.id, deck.id) : null;
   // 字幕のコピー方法: はじめは開いて出す。「閉じる」を押した人には1行だけ
   const helpClosed = (await cookies()).get(CAPTION_HELP_COOKIE)?.value === CAPTION_HELP_CLOSED;
 
@@ -42,6 +45,7 @@ export default async function ImportPage({ params }) {
         deckId={deck.id}
         initialUrl={deck.video_id ? videoUrl(deck.video_id) : ""}
         initialText={deck.transcript ?? ""}
+        aiStatus={aiStatus}
       />
     </main>
   );

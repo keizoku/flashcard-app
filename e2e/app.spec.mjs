@@ -41,10 +41,10 @@ test("UI-01 ログインしていないと、ログイン画面へ。ログイ�
 
   await expect(page).toHaveURL(/\/stats$/);
   await expect(page.getByRole("heading", { name: "統計" })).toBeVisible();
-  await expect(header.getByRole("link", { name: "アカウント" })).toBeVisible();
+  await expect(header.getByRole("link", { name: "設定", exact: true })).toBeVisible();
   await expect(header.getByText("me", { exact: true })).toHaveCount(0);
   await expect(header.getByRole("button", { name: "ログアウト" })).toBeVisible();
-  await shot(page, testInfo, "3. 元の画面（統計）に戻り、ヘッダーに「アカウント」（表示名を決めていないとき）とログアウトが出た。ログインの ID は出ない");
+  await shot(page, testInfo, "3. 元の画面（統計）に戻り、ヘッダーに「設定」とログアウトが出た。ログインの ID は出ない");
 
   await header.getByRole("button", { name: "ログアウト" }).click();
   await expect(page).toHaveURL(/\/login/);
@@ -174,11 +174,11 @@ test("UI-07 単語帳の共有: 表示名を決めて公開すると、ほかの
   await createCard(deck, { front: "We figured it out.", word: "figure out" });
   await loginAs(context, me);
 
-  await page.goto("/account");
+  await page.goto("/settings");
   await page.getByLabel("表示名").fill("はなこ");
   await page.getByRole("button", { name: "表示名を保存" }).click();
   await expect(page.getByText("表示名を「はなこ」にしました。")).toBeVisible();
-  await shot(page, testInfo, "1. アカウントの画面で、表示名を決める");
+  await shot(page, testInfo, "1. 設定の画面で、表示名を決める");
 
   await page.goto(`/decks/${deck}/edit`);
   await page.getByRole("button", { name: "この単語帳を公開する" }).click();
@@ -272,13 +272,13 @@ test("UI-09 ログインしているときのトップは、今までどおり�
   await shot(page, testInfo, "1. ログインしていると、単語帳の一覧が出る");
 });
 
-test("UI-11 レベル設定: 選んだレベルを保存すると、保存したあとも選んだレベルが出ている。開き直しても同じ", async ({ page, context }, testInfo) => {
+test("UI-11 設定（レベル）: 選んだレベルを保存すると、保存したあとも選んだレベルが出ている。開き直しても同じ。前のアカウントの画面は設定へ転送する", async ({ page, context }, testInfo) => {
   await loginAs(context, me);
   await page.goto("/settings");
   const level = page.getByLabel("あなたのレベル");
   await level.selectOption("eiken-p1");
   await shot(page, testInfo, "1. 英検準1級を選んだ");
-  await page.getByRole("button", { name: "保存" }).click();
+  await page.getByRole("button", { name: "レベルを保存" }).click();
 
   await expect(page.getByRole("status")).toHaveText("保存しました");
   await expect(level).toHaveValue("eiken-p1");
@@ -292,12 +292,20 @@ test("UI-11 レベル設定: 選んだレベルを保存すると、保存した
   // 語彙数を直接指定したときも、保存したあとに入れた数が残る
   await level.selectOption("custom");
   await page.getByLabel("知っている単語の数").fill("6400");
-  await page.getByRole("button", { name: "保存" }).click();
+  await page.getByRole("button", { name: "レベルを保存" }).click();
   await expect(page.getByRole("status")).toHaveText("保存しました");
   await expect(level).toHaveValue("custom");
   await expect(page.getByLabel("知っている単語の数")).toHaveValue("6400");
   await expect(page.locator("main")).toContainText("上位 6,400 語");
   await shot(page, testInfo, "4. 語彙数を直接指定して保存しても、入れた数のまま");
+
+  // 前のアカウントの画面（/account）は、設定の「アカウント」へ転送する。同じ画面に、表示名・API の鍵もある
+  await page.goto("/account");
+  await expect(page).toHaveURL(/\/settings#account$/);
+  await expect(page.getByRole("heading", { name: "アカウント", exact: true })).toBeVisible();
+  await expect(page.getByLabel("表示名")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "AI のアプリとつなぐ" })).toBeVisible();
+  await shot(page, testInfo, "5. 前のアカウントの画面を開くと、設定の「アカウント」に移る");
 });
 
 test("UI-12 単語帳の一覧: 覚えた単語で作った物語の単語帳は、淡い色と「物語」の印で、ほかの単語帳と区別できる", async ({ page, context }, testInfo) => {
@@ -665,7 +673,7 @@ test("UI-20 はじめの4ステップ: 新しいユーザーのトップに出�
   const panel = page.getByRole("region", { name: /はじめの4ステップ/ });
   await expect(panel).toBeVisible();
   await expect(panel).toContainText("0 / 4 完了");
-  await expect(panel.getByRole("link", { name: "レベル設定へ" })).toHaveAttribute("href", "/settings");
+  await expect(panel.getByRole("link", { name: "設定へ" })).toHaveAttribute("href", "/settings");
   await expect(panel.getByRole("link", { name: "単語帳を作る" })).toHaveAttribute("href", "/decks/new");
   // 3・4 は、前が終わるまで行き先がない
   await expect(panel.getByRole("link", { name: "字幕を貼る" })).toHaveCount(0);
@@ -688,8 +696,8 @@ test("UI-20 はじめの4ステップ: 新しいユーザーのトップに出�
 test("UI-21 はじめの4ステップの途中: レベルを保存すると「次へ」でトップに戻れる。新しい単語帳の画面に手順が出て、作るとそのまま字幕を貼る画面へ進む", async ({ page, context }, testInfo) => {
   await loginAs(context, me);
   await page.goto("/");
-  await page.getByRole("link", { name: "レベル設定へ" }).click();
-  await page.getByRole("button", { name: "保存" }).click();
+  await page.getByRole("link", { name: "設定へ" }).click();
+  await page.getByRole("button", { name: "レベルを保存" }).click();
   const next = page.getByRole("link", { name: /次へ：動画を選んで、単語帳を作る/ });
   await expect(next).toBeVisible();
   await shot(page, testInfo, "1. レベルを保存すると「次へ」が出る");
@@ -826,7 +834,7 @@ test("UI-24 パソコン（マウス）では、スワイプの案内を出さ�
   await shot(page, testInfo, "1. パソコンでは、スワイプの案内は出ない");
 });
 
-test("UI-25 パスキー: アカウントの画面で登録し、ログアウトしたあと「パスキーでログイン」で入れる。削除すると、そのパスキーでは入れない", async ({ page, context }, testInfo) => {
+test("UI-25 パスキー: 設定の画面で登録し、ログアウトしたあと「パスキーでログイン」で入れる。削除すると、そのパスキーでは入れない", async ({ page, context }, testInfo) => {
   // Chromium の、偽物のパスキーの端末（指紋・顔の確認は自動で通る）
   const cdp = await context.newCDPSession(page);
   await cdp.send("WebAuthn.enable");
@@ -842,9 +850,9 @@ test("UI-25 パスキー: アカウントの画面で登録し、ログアウト
   });
   await loginAs(context, me);
 
-  await page.goto("/account");
+  await page.goto("/settings");
   await expect(page.getByText("まだ登録していません。")).toBeVisible();
-  await shot(page, testInfo, "1. アカウントの画面に「パスキー」の欄がある");
+  await shot(page, testInfo, "1. 設定の画面に「パスキー」の欄がある");
   await page.getByLabel(/名前（任意/).fill("Mac");
   await page.getByRole("button", { name: "この端末にパスキーを登録" }).click();
   await expect(page.getByText("パスキーを登録しました")).toBeVisible();
@@ -863,7 +871,7 @@ test("UI-25 パスキー: アカウントの画面で登録し、ログアウト
   const { rows } = await db().query("SELECT last_used_at FROM passkeys WHERE user_id = $1", [me.id]);
   expect(rows[0].last_used_at).not.toBeNull();
 
-  await page.goto("/account");
+  await page.goto("/settings");
   page.once("dialog", (d) => d.accept());
   await page.locator(".passkey-list").getByRole("button", { name: "削除" }).click();
   await expect(page.getByText("まだ登録していません。")).toBeVisible();
@@ -931,7 +939,7 @@ test("UI-26 おためし: 登録せずに試す → 同意して始める → �
   await header.getByRole("link", { name: /おためし中/ }).click();
   await expect(page.getByRole("heading", { name: "おためし中" })).toBeVisible();
   await page.getByRole("button", { name: "おためしを終える" }).click();
-  await shot(page, testInfo, "3. アカウントの画面で「おためしを終える」を押すと、確かめる文が出る");
+  await shot(page, testInfo, "3. 設定の画面で「おためしを終える」を押すと、確かめる文が出る");
   await page.getByRole("button", { name: "削除して終える" }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(header.getByRole("link", { name: "ログイン" })).toBeVisible();
@@ -1047,15 +1055,15 @@ test("UI-29 利用規約: どの画面の下にもリンクがあり、ログイ
   await shot(page, testInfo, "3. 同意すると、ふつうに使える");
 });
 
-test("UI-30 AI のアプリとつなぐ: アカウントの画面で API の鍵を作ると、鍵が一度だけ出て、つなぎ方が出る。その鍵で MCP の窓口から自分の単語帳が読める。削除すると読めなくなる", async ({ page, context, request }, testInfo) => {
+test("UI-30 AI のアプリとつなぐ: 設定の画面で API の鍵を作ると、鍵が一度だけ出て、つなぎ方が出る。その鍵で MCP の窓口から自分の単語帳が読める。削除すると読めなくなる", async ({ page, context, request }, testInfo) => {
   const user = await createUser("mcpuser");
   await createDeck(user.id, { name: "Friends S1" });
   await loginAs(context, user);
-  await page.goto("/account");
+  await page.goto("/settings");
   await expect(page.getByRole("heading", { name: /AI のアプリとつなぐ/ })).toBeVisible();
   await page.getByLabel(/鍵の名前/).fill("Claude Desktop");
   await page.getByRole("button", { name: "API の鍵を作る" }).click();
-  await expect(page).toHaveURL(/\/account$/); // 確認のチェックをしないと作れない（ブラウザが止める）
+  await expect(page).toHaveURL(/\/settings$/); // 確認のチェックをしないと作れない（ブラウザが止める）
   await expect(page.getByLabel("API の鍵")).toHaveCount(0);
   await page.getByLabel(/単語帳・カードの内容が渡り/).check();
   await page.getByRole("button", { name: "API の鍵を作る" }).click();
@@ -1130,7 +1138,7 @@ test("UI-32 AI に解説を頼む（試作）: 鍵があると画面に出る。
   await expect(page.getByText("I was skeptical about it.").first()).toBeVisible();
   await expect(panel).toHaveCount(0); // 鍵がないので出ない
 
-  await page.goto("/account");
+  await page.goto("/settings");
   await page.getByLabel(/単語帳・カードの内容が渡り/).check();
   await page.getByRole("button", { name: "API の鍵を作る" }).click();
   const key = (await page.getByLabel("API の鍵").textContent()).trim();
@@ -1187,7 +1195,58 @@ test("UI-32 AI に解説を頼む（試作）: 鍵があると画面に出る。
   await shot(page, testInfo, "4. AI のアプリが保存すると、画面が自動で新しくなる");
 });
 
-test("UI-33 Claude とつなぐ（OAuth・試作）: 許可の画面を開く → ログインして戻る → 許可しない / 許可する → トークンで自分の単語帳を読める → アカウントの画面で解除すると読めなくなる", async ({ page, request }, testInfo) => {
+test("UI-34 字幕の整えを AI に頼む（試作）: 取り込みの画面で頼むと、待ちの回数と送る一言が出る。AI のアプリが MCP で保存すると、画面が自動で新しくなり、整えた文が使われる", async ({ page, context, request }, testInfo) => {
+  const transcript = "0:05\nso um i was skeptical about the whole plan at first\n0:09\nbut it it turned out great";
+  const deck = await createDeck(me.id, { name: "Friends S1", transcript });
+  await loginAs(context, me);
+
+  await page.goto("/settings");
+  await page.getByLabel(/単語帳・カードの内容が渡り/).check();
+  await page.getByRole("button", { name: "API の鍵を作る" }).click();
+  const key = (await page.getByLabel("API の鍵").textContent()).trim();
+  const call = async (name, args = {}) => {
+    const res = await request.post("/api/mcp", {
+      headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
+      data: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } },
+    });
+    expect(res.status()).toBe(200);
+    return (await res.json()).result.structuredContent;
+  };
+
+  await page.goto(`/decks/${deck}/import`);
+  await page.getByRole("button", { name: "文を探す" }).click();
+  const panel = page.locator(".ai-request");
+  await expect(panel).toContainText("字幕が、つないだ AI の会社に渡ります");
+  await panel.getByRole("button", { name: "字幕の整えを AI に頼む" }).click();
+  await expect(panel.getByText("AI 待ち（1 回分のうち 0 回分が済み）")).toBeVisible();
+  await expect(panel.getByText("flashcard の AI 待ちを片付けて")).toBeVisible();
+  await shot(page, testInfo, "1. 頼むと、待ちの回数と AI に送る一言が出る");
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await shot(page, testInfo, "2. スマートフォンの幅でも、横にはみ出さない");
+  await page.setViewportSize({ width: 1280, height: 800 });
+
+  const { transcript: t } = await call("get_ai_requests");
+  expect(t).toMatchObject({ deck_id: deck, part: 0, parts: 1 });
+  const saved = await call("save_transcript_sentences", {
+    deck_id: deck,
+    part: 0,
+    version: t.version,
+    sentences: [
+      { start: 5, text: "So I was skeptical about the whole plan at first.", translation: "最初は計画全体に懐疑的でした。", glosses: [] },
+      { start: 9, text: "But it turned out great.", translation: "でも、結果はすばらしかった。", glosses: [] },
+    ],
+  });
+  expect(saved).toMatchObject({ saved: true, completed: true });
+  // 画面を開き直さなくても、5秒ごとの確かめで新しくなる
+  await expect(panel.getByText("AI が整えた文を保存しました")).toBeVisible({ timeout: 15000 });
+  await expect(panel.getByRole("button", { name: "もう一度 AI に頼む" })).toBeVisible();
+  const { rows } = await db().query("SELECT sentences FROM decks WHERE id = $1", [deck]);
+  expect(rows[0].sentences.map((s) => s.text)).toEqual(["So I was skeptical about the whole plan at first.", "But it turned out great."]);
+  await shot(page, testInfo, "3. AI のアプリが保存すると、画面が自動で新しくなる");
+});
+
+test("UI-33 Claude とつなぐ（OAuth・試作）: 許可の画面を開く → ログインして戻る → 許可しない / 許可する → トークンで自分の単語帳を読める → 設定の画面で解除すると読めなくなる", async ({ page, request }, testInfo) => {
   await createDeck(me.id, { name: "Friends S1" });
   await createDeck(other.id, { name: "ほかの人の単語帳" });
   // アプリの情報は、読んだあとの控えを入れておく（テストでは claude.ai につながない）
@@ -1265,10 +1324,10 @@ test("UI-33 Claude とつなぐ（OAuth・試作）: 許可の画面を開く �
   const decks = (await (await call(tokens.access_token)).json()).result.structuredContent.decks;
   expect(decks.map((d) => d.name)).toEqual(["Friends S1"]);
 
-  await page.goto("/account");
+  await page.goto("/settings");
   const row = page.locator(".connections li", { hasText: "Claude" });
   await expect(row).toBeVisible();
-  await shot(page, testInfo, "3. アカウントの画面に、つないだ Claude が出る");
+  await shot(page, testInfo, "3. 設定の画面に、つないだ Claude が出る");
   page.once("dialog", (d) => d.accept());
   await row.getByRole("button", { name: "接続を解除" }).click();
   await expect(row).toHaveCount(0);

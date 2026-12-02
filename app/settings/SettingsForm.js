@@ -61,7 +61,7 @@ export default function SettingsForm({ levelKey, vocabSize, nextHref = null }) {
       {state.error && <p className="error" role="alert">{state.error}</p>}
       {state.saved && !pending && <p className="success" role="status">保存しました</p>}
       <button type="submit" disabled={pending}>
-        {pending ? "保存中…" : "保存"}
+        {pending ? "保存中…" : "レベルを保存"}
       </button>
       {state.saved && !pending && nextHref && (
         <p className="next-step">

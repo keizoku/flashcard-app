@@ -35,7 +35,7 @@ async function takeChallengeCookie() {
   return token;
 }
 
-// ---- 登録（アカウントの画面） ----
+// ---- 登録（設定の画面） ----
 // おためしユーザーは、パスキーを登録できない（{ error } を返す）
 export async function startPasskeyRegistration() {
   const user = await requireUser();

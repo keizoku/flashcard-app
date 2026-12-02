@@ -59,7 +59,7 @@ export default async function AuthorizePage({ searchParams }) {
       </ul>
       <p className="note small">
         単語帳やカードを作る・消す、今ある解説を書きかえる、パスワードなどを見ることはできません。
-        つないだあとは、アカウントの画面でいつでも解除できます。
+        つないだあとは、設定の画面でいつでも解除できます。
       </p>
       <form action={decideConnection}>
         {Object.entries(params).map(([k, v]) => (

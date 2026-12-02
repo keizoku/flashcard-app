@@ -72,7 +72,7 @@ export function PasskeyLoginButton({ next }) {
       <button type="button" className="secondary-button" onClick={login} disabled={pending}>
         {pending ? "確認中…" : "パスキーでログイン"}
       </button>
-      <p className="note small">登録した端末の指紋・顔・PIN でログインします（アカウントの画面で登録できます）。</p>
+      <p className="note small">登録した端末の指紋・顔・PIN でログインします（設定の画面で登録できます）。</p>
       {error && (
         <p className="error" role="alert">
           {error}
@@ -82,7 +82,7 @@ export function PasskeyLoginButton({ next }) {
   );
 }
 
-// ---- アカウントの画面: 登録したパスキーの一覧・登録・削除 ----
+// ---- 設定の画面: 登録したパスキーの一覧・登録・削除 ----
 // passkeys: [{ id, name, createdAt, lastUsedAt }]
 export function PasskeyManager({ passkeys, maxNameLength }) {
   const supported = useSupported();

@@ -4,7 +4,7 @@ import RootLayout from "@/app/layout";
 import { setDisplayName } from "@/lib/sharing";
 import { createUser, loginAs, resetDb } from "../helpers.js";
 
-// 画面の上のヘッダー。アカウントのリンクには、ログインの ID ではなく表示名（ニックネーム）を出す
+// 画面の上のヘッダー。レベル・アカウントなどは「設定」の1つにまとめ、ログインの ID も表示名も出さない
 
 function textOf(node) {
   if (node == null || typeof node === "boolean") return "";
@@ -25,18 +25,18 @@ function hrefsOf(node, out = []) {
   return out;
 }
 
-// href が /account のリンク
-function accountLink(node) {
+// href が /settings のリンク
+function settingsLink(node) {
   if (node == null || typeof node !== "object") return null;
   if (Array.isArray(node)) {
     for (const n of node) {
-      const found = accountLink(n);
+      const found = settingsLink(n);
       if (found) return found;
     }
     return null;
   }
-  if (node.props?.href === "/account") return node;
-  return accountLink(node.props?.children);
+  if (node.props?.href === "/settings") return node;
+  return settingsLink(node.props?.children);
 }
 
 let me;
@@ -46,16 +46,18 @@ beforeEach(async () => {
   await loginAs(me);
 });
 
-describe("ヘッダーのアカウントのリンク", () => {
-  test("SS-10 表示名があれば表示名を出す。なければ「アカウント」。どちらでもログインの ID は出さない", async () => {
+describe("ヘッダーの設定のリンク", () => {
+  test("SS-10 「設定」のリンクが1つだけ（レベル設定・アカウントは別に出さない）。表示名があってもなくても、表示名もログインの ID も出さない", async () => {
     let page = await RootLayout({ children: null });
-    expect(textOf(accountLink(page))).toBe("アカウント");
-    expect(textOf(page)).not.toMatch(/\bme\b/);
+    expect(textOf(settingsLink(page))).toBe("設定");
+    expect(hrefsOf(page).filter((h) => h === "/settings")).toHaveLength(1);
+    expect(hrefsOf(page)).not.toContain("/account");
+    expect(textOf(page)).not.toMatch(/レベル設定|アカウント|\bme\b/);
 
     await setDisplayName(me.id, "たろう");
     page = await RootLayout({ children: null });
-    expect(textOf(accountLink(page))).toBe("たろう");
-    expect(textOf(page)).not.toMatch(/\bme\b/);
+    expect(textOf(settingsLink(page))).toBe("設定");
+    expect(textOf(page)).not.toMatch(/たろう|\bme\b/);
   });
 });
 

@@ -24,7 +24,7 @@ export async function createApiKeyAction(prevState, formData) {
   }
   const r = await createApiKey(user, formData.get("name"));
   if (r.error) return { error: r.error, key: null };
-  revalidatePath("/account");
+  revalidatePath("/settings");
   return { error: null, key: r.key };
 }
 
@@ -35,7 +35,7 @@ export async function deleteApiKeyAction(keyId) {
   if (!Number.isSafeInteger(id)) return { error: "見つかりません" };
   const r = await deleteApiKey(user.id, id);
   if (!r.deleted) return { error: "見つかりません" };
-  revalidatePath("/account");
+  revalidatePath("/settings");
   return { error: null };
 }
 
@@ -45,6 +45,6 @@ export async function deleteConnectionAction(connectionId) {
   const id = Number(connectionId);
   if (!Number.isSafeInteger(id) || id < 1 || id > 2147483647) return { error: "見つかりません" };
   if (!(await deleteConnection(user.id, id)).deleted) return { error: "見つかりません" };
-  revalidatePath("/account");
+  revalidatePath("/settings");
   return { error: null };
 }

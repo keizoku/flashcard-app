@@ -874,13 +874,6 @@ kbd {
 .slides-progress > div { height: 100%; background: var(--target); transition: width 0.3s; }
 
 /* ログイン・登録 */
-.site-header .nav-account {
-  max-width: 14em;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 0.85rem;
-}
 .auth-page { max-width: 420px; }
 .auth-form { margin-bottom: 16px; }
 .auth-form .field-hint { margin: 0; }
@@ -941,7 +934,6 @@ kbd {
 @media (max-width: 520px) {
   .site-header nav { font-size: 0.9rem; }
   .site-header .nav-links { gap: 6px 14px; }
-  .site-header .nav-account { max-width: 9em; }
 }
 
 /* デッキの共有（みんなのデッキ・公開） */
@@ -1142,3 +1134,9 @@ kbd {
 .oauth-facts dt { font-size: 0.85rem; color: var(--muted); }
 .oauth-facts dd { margin: 0 0 10px; font-weight: 600; overflow-wrap: anywhere; }
 .connections code { overflow-wrap: anywhere; }
+
+/* 設定の画面: 学習・アカウント・AI とつなぐ の3つに分ける */
+.settings-toc { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 0 0 8px; font-size: 0.95rem; }
+.settings-page > section { border-top: 1px solid var(--border); padding-top: 20px; margin-top: 28px; }
+.settings-page > section > h2 { font-size: 1.3rem; margin-bottom: 12px; scroll-margin-top: 16px; }
+.settings-page h3 { font-size: 1.05rem; margin: 24px 0 8px; }

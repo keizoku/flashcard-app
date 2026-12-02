@@ -32,6 +32,7 @@ erDiagram
   oauth_connections |o--o{ oauth_codes : "コードでできた接続"
   oauth_connections ||--o{ oauth_tokens : "トークン"
   cards ||--o| card_ai_requests : "AI に頼んだ解説"
+  decks ||--o| transcript_ai_requests : "AI に頼んだ字幕の整え"
   users |o--o{ feature_requests : "機能の要望（消しても要望は残る）"
 ```
 
@@ -87,6 +88,7 @@ erDiagram
 | 030_feature_requests.sql | 機能の要望（feature_requests）。ログインしていなくても出せる。接続元のハッシュは1日で消す |
 | 031_card_ai_requests.sql | カードの解説を AI のアプリに頼んだ記録（card_ai_requests。試作） |
 | 032_oauth.sql | API の鍵なしで Claude とつなぐ（oauth_clients・oauth_connections・oauth_codes・oauth_tokens）。コードとトークンは sha256 だけを保存 |
+| 033_transcript_ai_requests.sql | 字幕の整えを AI のアプリに頼んだ記録（transcript_ai_requests。試作） |
 
 決まり:
 - 当てたファイルは書き換えない。直すときは次の番号のファイルを足す

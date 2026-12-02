@@ -191,7 +191,7 @@ describe("AI に頼む", () => {
     const card = await createCard(deck, SKEPTICAL);
     await askAi(deck);
     const [c] = (await take(key)).cards;
-    expect(await take(otherKey)).toEqual({ pending: 0, guide: [], cards: [] });
+    expect(await take(otherKey)).toEqual({ pending: 0, guide: [], cards: [], pending_parts: 0, transcript: null });
     expect((await save(otherKey, answer(c))).results[0].error).toContain("頼まれていません");
     expect((await getCard(card)).ai_translation).toBeNull();
 

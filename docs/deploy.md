@@ -75,7 +75,7 @@ docker compose exec app node scripts/create-user.mjs
 
 - すでにある ID を入れると、パスワードを作り直すかを聞かれる（`y` で作り直し、その人のログインはすべて切る）。
   相手がパスワードも復旧コードもなくしたときにも使う
-- 相手はログインしたあと、アカウントの画面で自分のパスワードに変えられる
+- 相手はログインしたあと、設定の画面で自分のパスワードに変えられる
 - だれでも `/signup` から登録できるので、ふつうは相手に登録してもらえばよい
 
 ### ID を変える
@@ -88,7 +88,7 @@ docker compose exec app node scripts/rename-user.mjs
 
 - アカウントの一覧（ID・登録した日・単語帳の数・カードの数）が出るので、どれが自分か確かめてから、今の ID と新しい ID を入れる
 - パスワード・データ・パスキーはそのまま。次から新しい ID でログインする
-- 変えたら、アカウントの画面で **復旧コードを作る**（切り替える前からのアカウントには、まだない）
+- 変えたら、設定の画面で **復旧コードを作る**（切り替える前からのアカウントには、まだない）
 - 管理者にするなら、Vercel の `ADMIN_USERNAMES` も新しい ID にして「Redeploy」する
 
 ## テスト用のアカウントを、最初の状態に戻す
@@ -108,7 +108,7 @@ docker compose exec app node scripts/reset-user.mjs
 
 ## AI のアプリとつなぐ
 
-アカウントの画面の「AI のアプリとつなぐ（API の鍵）」で鍵を作ると、つなぎ方が出る（[features.md](features.md#17-ai-のアプリとつなぐlibapikeysjslibmcpjsappapimcp)）。
+設定の画面の「AI のアプリとつなぐ（API の鍵）」で鍵を作ると、つなぎ方が出る（[features.md](features.md#17-ai-のアプリとつなぐlibapikeysjslibmcpjsappapimcp)）。
 URL は `https://<公開した URL>/api/mcp`（手元なら `http://localhost:3000/api/mcp`）。
 
 - Claude Code: ターミナルで `claude mcp add --transport http flashcard <URL> --header "Authorization: Bearer <鍵>"`
@@ -124,7 +124,7 @@ URL は `https://<公開した URL>/api/mcp`（手元なら `http://localhost:30
     Claude は自社のサーバーからつなぐので、接続元を制限しない。Vercel のサーバーから `https://claude.ai/` を読めることも必要
 - 解説を頼む（試作）: 単語帳の画面で「AI に頼む」を押し、AI のアプリに「flashcard の AI 待ちを片付けて」と送る。
   前からつないでいるときは、新しいツールを読み込むため、AI のアプリをつなぎ直す（Claude Code は新しいセッションを始める）。鍵はそのままでよい
-- 鍵は人に見せない。もれたら、アカウントの画面で削除して作り直す
+- 鍵は人に見せない。もれたら、設定の画面で削除して作り直す
 
 ## 公開したあとに気をつけること
 

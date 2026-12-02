@@ -16,7 +16,7 @@ export async function POST(request) {
   if (!auth) {
     // resource_metadata を見て、AI のアプリが許可の画面を開く
     const invalid = authorization ? 'error="invalid_token", ' : "";
-    return rpcError(401, -32001, "つなぐ許可がないか、期限が切れています。つなぎ直すか、アカウントの画面で API の鍵を作ってください", {
+    return rpcError(401, -32001, "つなぐ許可がないか、期限が切れています。つなぎ直すか、設定の画面で API の鍵を作ってください", {
       "www-authenticate": `Bearer realm="flashcard", ${invalid}resource_metadata="${resourceMetadataUrl()}", scope="flashcard"`,
     });
   }
