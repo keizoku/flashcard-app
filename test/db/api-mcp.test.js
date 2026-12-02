@@ -147,11 +147,11 @@ describe("/api/mcp の窓口", () => {
     expect(body.result.protocolVersion).toBe(PROTOCOL_VERSIONS[0]);
   });
 
-  test("MC-03 tools/list: 読む4つ（readOnlyHint）と、書く4つ（記憶テストの結果・頼まれた解説・頼まれた字幕の整え）のツールを返す。ping にも答える", async () => {
+  test("MC-03 tools/list: 読む4つ（readOnlyHint）と、書く5つ（記憶テストの結果・頼まれた解説・頼まれた字幕の整え・単語帳の字幕）のツールを返す。ping にも答える", async () => {
     const { key } = await userWithKey();
     const body = await (await call(rpc("tools/list"), key)).json();
-    expect(body.result.tools.map((t) => t.name)).toEqual(["list_decks", "get_due_cards", "get_deck_cards", "get_ai_requests", "record_review", "undo_review", "save_card_explanations", "save_transcript_sentences"]);
-    expect(body.result.tools.map((t) => t.annotations.readOnlyHint)).toEqual([true, true, true, true, false, false, false, false]);
+    expect(body.result.tools.map((t) => t.name)).toEqual(["list_decks", "get_due_cards", "get_deck_cards", "get_ai_requests", "record_review", "undo_review", "save_card_explanations", "save_transcript_sentences", "save_deck_transcript"]);
+    expect(body.result.tools.map((t) => t.annotations.readOnlyHint)).toEqual([true, true, true, true, false, false, false, false, false]);
     expect((await (await call(rpc("ping"), key)).json()).result).toEqual({});
   });
 
@@ -181,7 +181,7 @@ describe("/api/mcp の窓口", () => {
     const { key } = await userWithKey();
     const body = await (await call([rpc("ping"), { jsonrpc: "2.0", method: "notifications/initialized" }, rpc("tools/list")], key)).json();
     expect(body).toHaveLength(2);
-    expect(body[1].result.tools).toHaveLength(8);
+    expect(body[1].result.tools).toHaveLength(9);
   });
 
   test("MC-07 1つの鍵で、1分に60回まで。こえたら 429。ほかの人の鍵には響かない", async () => {

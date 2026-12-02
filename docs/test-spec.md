@@ -53,11 +53,11 @@
 | 24. 字幕をコピーする方法 | 3 | 3 | 0 |
 | 25. 管理者の画面 | 20 | 20 | 0 |
 | 26. 利用規約と同意 | 12 | 11 | 1 |
-| 27. AI のアプリとつなぐ（API の鍵と MCP） | 52 | 50 | 2 |
+| 27. AI のアプリとつなぐ（API の鍵と MCP） | 58 | 55 | 3 |
 | 28. ホームページとリリースノート | 4 | 4 | 0 |
 | 29. 機能の要望 | 10 | 10 | 0 |
 | 30. Claude とつなぐ（OAuth） | 21 | 19 | 2 |
-| **合計** | **540** | **518** | **22** |
+| **合計** | **546** | **523** | **23** |
 
 ---
 
@@ -760,7 +760,7 @@ UI- の ID は画面のテスト（`e2e/app.spec.mjs`）。本物のブラウザ
 
 ## 27. AI のアプリとつなぐ（API の鍵と MCP）
 
-`lib/apiKeys.js`、`lib/mcp.js`、`lib/reviewRecord.js`、`lib/cardAiRequests.js`、`lib/transcriptAiRequests.js`、`app/decks/[id]/import/TranscriptAiPanel.js`、`app/decks/[id]/`（`AiRequestPanel.js`・`aiRequestActions.js`）、`app/api/mcp/route.js`、`app/account/`（`ApiKeys.js`・`actions.js`）
+`lib/apiKeys.js`、`lib/mcp.js`、`lib/reviewRecord.js`、`lib/cardAiRequests.js`、`lib/transcriptAiRequests.js`、`lib/deckTranscripts.js`、`app/decks/[id]/import/TranscriptAiPanel.js`、`app/decks/[id]/`（`AiRequestPanel.js`・`aiRequestActions.js`）、`app/api/mcp/route.js`、`app/account/`（`ApiKeys.js`・`actions.js`）
 
 | 条件 | 期待する結果 | テスト |
 | --- | --- | --- |
@@ -775,7 +775,7 @@ UI- の ID は画面のテスト（`e2e/app.spec.mjs`）。本物のブラウザ
 | ログインしていないで、鍵を作る・消す | ログイン画面へ | AK-09 |
 | 鍵なしで `/api/mcp` に送る | 401 と `WWW-Authenticate: Bearer` | MC-01 |
 | `initialize`（知っている版 / 知らない版） | その版で答える / いちばん新しい版で答える。読み上げ方・クイズの出し方の説明（instructions）を渡す | MC-02 |
-| `tools/list`・`ping` | 読む4つのツール（`readOnlyHint`）と書く4つのツールを返す / 空で答える | MC-03 |
+| `tools/list`・`ping` | 読む4つのツール（`readOnlyHint`）と書く5つのツールを返す / 空で答える | MC-03 |
 | 通知（id なし）・GET・DELETE | 202（中身なし）/ 405 | MC-04 |
 | 読めない JSON・形のちがう呼び出し・知らないメソッド・知らないツール・大きすぎる中身 | -32700 / -32600 / -32601 / -32602 / 413 | MC-05 |
 | まとめて（配列で）送る | まとめて答える。通知の分は答えない | MC-06 |
@@ -813,6 +813,12 @@ UI- の ID は画面のテスト（`e2e/app.spec.mjs`）。本物のブラウザ
 | ほかの人の単語帳の字幕を、受け取る・保存する・頼む・やめる・見る / ログインしていない / つないでいない | どれもできない / ログイン画面へ / 「つないでください」 | TQ-06 |
 | 字幕のない単語帳 / 取り込みの画面 | 頼めない / つないでいる人にだけ依頼の状態を渡す | TQ-07 |
 | 単語帳を消す | 依頼も消える | TQ-08 |
+| `save_deck_transcript` で字幕と動画の URL を入れる・同じ字幕をもう一度 | 貼り付けたときと同じ所に入り、行・語の数と時刻の有無を返す / 変わらない | DT-01 |
+| 字幕の入っている単語帳に `set` / `append` / `replace`・別の動画 | 入れない / 続きを足す / 入れ替える・別の動画は `replace` のときだけ | DT-02 |
+| 日本語の字幕・英語のない文・空・形のちがう引数・足すと全体の上限をこえる | 入れずに理由を返す | DT-03 |
+| ほかの人の単語帳・物語の単語帳 | 入れない | DT-04 |
+| `tidy` を付ける | 続けて字幕の整えを頼み、`get_ai_requests` で受け取れる | DT-05 |
+| 本物の AI のアプリ（Claude in Chrome）で YouTube の字幕を読んで入れる | （手で確かめる） | 未 |
 | ブラウザで: 取り込みの画面で字幕の整えを頼む → MCP で保存する | 待ちの回数と送る一言が出る。保存されると画面が自動で新しくなり、整えた文が使われる。スマートフォンの幅でもはみ出さない | UI-34 |
 | 本物の AI のアプリで解説を作り、貼り付ける方法と手間・速さ・質を比べる | （手で確かめる） | 未 |
 | 本物の AI のアプリ（Claude など）からつなぐ | （手で確かめる。手順は deploy.md） | 未 |
