@@ -1,15 +1,18 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import ComprehensionBar from "@/app/components/ComprehensionBar";
+import { getCardAiStatus, MAX_AI_REQUEST_CARDS } from "@/lib/cardAiRequests";
 import { needsExplanation } from "@/lib/cardPrompts";
 import { requireUser } from "@/lib/auth";
 import { analyzeWithState, loadContext } from "@/lib/comprehension";
 import { pool } from "@/lib/db";
 import { ensureScenes } from "@/lib/scenes";
 import { DUE_CONDITION } from "@/lib/review";
+import { hasAiConnection } from "@/lib/oauth";
 import { attachTargets } from "@/lib/targets";
 import { videoUrl } from "@/lib/youtube";
 import AddCardForm from "./AddCardForm";
+import AiRequestPanel from "./AiRequestPanel";
 import CardList from "./CardList";
 import DeckVideo from "./DeckVideo";
 import ExplainPanel from "./ExplainPanel";
@@ -76,6 +79,9 @@ export default async function DeckPage({ params, searchParams }) {
   // 解説が足りないカード（例文・豆知識、または和訳の対応部分がない）
   const missingAi = cards.filter(needsExplanation).length;
 
+  // 「AI に頼む」（試作）は、AI のアプリとつなぐ鍵を持っている人にだけ出す
+  const ai = (await hasAiConnection(user.id)) ? await getCardAiStatus(user.id, deck.id) : null;
+
   // 理解度・カードの追加・カードの一覧（動画があれば、動画の下に出す）
   const body = (
       <>
@@ -92,6 +98,15 @@ export default async function DeckPage({ params, searchParams }) {
             </p>
             <ComprehensionBar comprehension={comprehension} />
           </section>
+        )}
+        {ai && (missingAi > 0 || ai.pending > 0 || ai.done > 0) && (
+          <AiRequestPanel
+            deckId={deck.id}
+            missingCount={missingAi}
+            pendingCount={ai.pending}
+            doneCount={ai.done}
+            maxCards={MAX_AI_REQUEST_CARDS}
+          />
         )}
         {missingAi > 0 && <ExplainPanel deckId={deck.id} missingCount={missingAi} />}
         <AddCardForm deckId={deck.id} />

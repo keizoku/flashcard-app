@@ -25,6 +25,13 @@ erDiagram
   decks ||--o{ story_scenes : "物語の場面と絵"
   users ||--o{ api_keys : "API の鍵"
   api_keys ||--o{ api_rate : "1分ごとの回数"
+  users ||--o{ oauth_connections : "Claude との接続"
+  users ||--o{ oauth_codes : "許可のコード"
+  oauth_clients ||--o{ oauth_connections : "つないだアプリ"
+  oauth_clients ||--o{ oauth_codes : "許可したアプリ"
+  oauth_connections |o--o{ oauth_codes : "コードでできた接続"
+  oauth_connections ||--o{ oauth_tokens : "トークン"
+  cards ||--o| card_ai_requests : "AI に頼んだ解説"
   users |o--o{ feature_requests : "機能の要望（消しても要望は残る）"
 ```
 
@@ -78,6 +85,8 @@ erDiagram
 | 028_api_key_write.sql | API の鍵で記憶テストの結果も書けるか（api_keys.can_write）。前からの鍵は読むだけ（false） |
 | 029_api_key_single.sql | API の鍵を一種類に戻す（api_keys.can_write を消す）。どの鍵でも、読むことと記憶テストの結果を書くことができる |
 | 030_feature_requests.sql | 機能の要望（feature_requests）。ログインしていなくても出せる。接続元のハッシュは1日で消す |
+| 031_card_ai_requests.sql | カードの解説を AI のアプリに頼んだ記録（card_ai_requests。試作） |
+| 032_oauth.sql | API の鍵なしで Claude とつなぐ（oauth_clients・oauth_connections・oauth_codes・oauth_tokens）。コードとトークンは sha256 だけを保存 |
 
 決まり:
 - 当てたファイルは書き換えない。直すときは次の番号のファイルを足す

@@ -31,6 +31,11 @@ PostgreSQL 17。全テーブルの全列を書く。テーブル同士の関係�
 | [api_keys](#api_keys) | API の鍵（AI のアプリとつなぐ） | 027（028・029 で列を変更） |
 | [api_rate](#api_rate) | API の鍵ごと・1分ごとの呼び出しの回数 | 027 |
 | [feature_requests](#feature_requests) | 機能の要望 | 030 |
+| [card_ai_requests](#card_ai_requests) | 「AI に頼む」カードの解説の依頼（試作） | 031 |
+| [oauth_clients](#oauth_clients) | つなぎに来るアプリの情報の控え（OAuth） | 032 |
+| [oauth_connections](#oauth_connections) | 利用者が許可した接続（OAuth） | 032 |
+| [oauth_codes](#oauth_codes) | 許可のコード（OAuth） | 032 |
+| [oauth_tokens](#oauth_tokens) | トークン（OAuth） | 032 |
 | [schema_migrations](#schema_migrations) | 当てたマイグレーション | `scripts/migrate.mjs` |
 
 ---
@@ -339,7 +344,7 @@ PostgreSQL 17。全テーブルの全列を書く。テーブル同士の関係�
 ## api_keys
 
 API の鍵（[features.md](features.md#17-ai-のアプリとつなぐlibapikeysjslibmcpjsappapimcp)）。AI のアプリ（MCP のクライアント）から、
-自分の単語帳・カードを読み、記憶テストの結果を記録するときに使う。鍵そのものは保存しない（作ったときに一度だけ画面に出す）。
+自分の単語帳・カードを読み、記憶テストの結果と、頼まれたカードの解説を書くときに使う。鍵そのものは保存しない（作ったときに一度だけ画面に出す）。
 
 | 列 | 型 | NULL | 初期値 | 説明 |
 | --- | --- | --- | --- | --- |
@@ -392,6 +397,89 @@ API の鍵ごとの、1分ごとの呼び出しの回数。使いすぎを止め
 - 外部キー: `user_id` → `users.id`（ユーザーを消すと NULL）
 - チェック: `importance` は 1〜3、`situation`・`wish` は1〜300文字
 - インデックス: `feature_requests_created_at_idx`（`created_at`）、`feature_requests_ip_idx`（`ip_hash, created_at`。ハッシュのある行だけ）
+
+## card_ai_requests
+
+カードの解説を、つないだ AI のアプリに頼んだ記録（試作。[features.md](features.md#17-ai-のアプリとつなぐlibapikeysjslibmcpjsappapimcp)）。
+1枚に1行。もう一度頼むと同じ行を使う。だれの依頼かは、カード → 単語帳の持ち主（`decks.user_id`）で決まる。
+
+| 列 | 型 | NULL | 初期値 | 説明 |
+| --- | --- | --- | --- | --- |
+| card_id | integer | | | 頼んだカード |
+| requested_at | timestamptz | | now() | 頼んだ日時（この順に AI へ渡す） |
+| done_at | timestamptz | ○ | | AI が解説を保存した日時。NULL = まだ（ほかの方法で解説がそろったカードは、NULL でも待ちに数えない） |
+
+- 主キー: `card_id`
+- 外部キー: `card_id` → `cards.id`（カードを消すと消える）
+- インデックス: `card_ai_requests_pending_idx`（`requested_at, card_id`。`done_at` が NULL の行だけ）
+
+## oauth_clients
+
+つなぎに来るアプリの情報の控え（[auth.md](auth.md#claude-とつなぐoauth)）。`client_id` の URL から読み、1日は読み直さない。
+
+| 列 | 型 | NULL | 初期値 | 説明 |
+| --- | --- | --- | --- | --- |
+| client_id | text | | | アプリの ID（`https://claude.ai/...` の URL） |
+| name | text | | | アプリの名前（60文字まで） |
+| redirect_uris | text[] | | | 許可のあとに戻ってよい URL（このほかに、アプリ側で決めた2種類だけに絞る） |
+| fetched_at | timestamptz | | now() | 読んだ日時 |
+
+- 主キー: `client_id`
+
+## oauth_connections
+
+利用者が許可した接続。消すと、その接続のトークンも消えて、すぐに使えなくなる。1人10個まで（こえたら、長く使っていないものを消す）。
+
+| 列 | 型 | NULL | 初期値 | 説明 |
+| --- | --- | --- | --- | --- |
+| id | integer | | 連番 | 主キー |
+| user_id | integer | | | 許可した人 |
+| client_id | text | | | つないだアプリ |
+| resource | text | | | 使ってよい窓口の URL（このアプリの `/api/mcp`。ちがえば通さない） |
+| created_at | timestamptz | | now() | つないだ日時 |
+| last_used_at | timestamptz | ○ | | 最後に使った日時。NULL = まだ使っていない |
+| rate_window | timestamptz | ○ | | 呼び出しを数えている1分の始まり |
+| rate_count | integer | | 0 | その1分に呼んだ回数（60回まで） |
+
+- 主キー: `id`
+- 外部キー: `user_id` → `users.id`、`client_id` → `oauth_clients.client_id`（どちらも、消すと消える）
+- インデックス: `oauth_connections_user_idx`（`user_id`）
+
+## oauth_codes
+
+許可したときにアプリへ渡すコード。5分で切れ、1回だけ使える。コードそのものは保存しない。期限から1日たったら、1日1回の片付けで消す。
+
+| 列 | 型 | NULL | 初期値 | 説明 |
+| --- | --- | --- | --- | --- |
+| code_hash | text | | | コードの sha256（16進） |
+| user_id | integer | | | 許可した人 |
+| client_id | text | | | 許可したアプリ |
+| redirect_uri | text | | | 戻った先（トークンに替えるとき、同じか確かめる） |
+| code_challenge | text | | | PKCE（S256）の値 |
+| resource | text | | | 使ってよい窓口の URL |
+| expires_at | timestamptz | | | 期限 |
+| used_at | timestamptz | ○ | | 使った日時。NULL = まだ使っていない |
+| connection_id | integer | ○ | | 使ってできた接続（コードがまた使われたときに消す） |
+
+- 主キー: `code_hash`
+- 外部キー: `user_id` → `users.id`、`client_id` → `oauth_clients.client_id`（消すと消える）、`connection_id` → `oauth_connections.id`（消すと NULL）
+
+## oauth_tokens
+
+接続のトークン。トークンそのものは保存しない。期限が切れたら消す。
+
+| 列 | 型 | NULL | 初期値 | 説明 |
+| --- | --- | --- | --- | --- |
+| token_hash | text | | | トークンの sha256（16進） |
+| connection_id | integer | | | 接続 |
+| kind | text | | | `access`（窓口を呼ぶ。1時間）/ `refresh`（更新用。30日） |
+| expires_at | timestamptz | | | 期限 |
+| used_at | timestamptz | ○ | | 更新用のトークンを使った日時（`access` では使わない） |
+
+- 主キー: `token_hash`
+- 外部キー: `connection_id` → `oauth_connections.id`（接続を消すと消える）
+- チェック: `kind` は `access` / `refresh`
+- インデックス: `oauth_tokens_connection_idx`（`connection_id`）
 
 ## schema_migrations
 

@@ -1,7 +1,8 @@
 import { authenticateApiKey, takeRateLimit } from "@/lib/apiKeys";
 import { handleMcpBody } from "@/lib/mcp";
+import { authenticateAccessToken, resourceMetadataUrl, takeConnectionRate } from "@/lib/oauth";
 
-// AI のアプリ（MCP のクライアント）の窓口。Authorization: Bearer <API の鍵> で、だれのデータかを決める。
+// AI のアプリ（MCP のクライアント）の窓口。Authorization: Bearer <API の鍵か、OAuth のトークン> で、だれのデータかを決める。
 // Cookie は使わない（middleware.js でも通す）。1回の POST に、JSON で1回答える
 const MAX_BODY_BYTES = 100_000;
 
@@ -10,13 +11,16 @@ const json = (body, status = 200, headers = {}) =>
 const rpcError = (status, code, message, headers) => json({ jsonrpc: "2.0", id: null, error: { code, message } }, status, headers);
 
 export async function POST(request) {
-  const auth = await authenticateApiKey(request.headers.get("authorization"));
+  const authorization = request.headers.get("authorization");
+  const auth = (await authenticateApiKey(authorization)) ?? (await authenticateAccessToken(authorization));
   if (!auth) {
-    return rpcError(401, -32001, "API の鍵がないか、正しくありません（アカウントの画面で作れます）", {
-      "www-authenticate": 'Bearer realm="flashcard"',
+    // resource_metadata を見て、AI のアプリが許可の画面を開く
+    const invalid = authorization ? 'error="invalid_token", ' : "";
+    return rpcError(401, -32001, "つなぐ許可がないか、期限が切れています。つなぎ直すか、アカウントの画面で API の鍵を作ってください", {
+      "www-authenticate": `Bearer realm="flashcard", ${invalid}resource_metadata="${resourceMetadataUrl()}", scope="flashcard"`,
     });
   }
-  if (!(await takeRateLimit(auth.keyId))) {
+  if (!(await (auth.keyId ? takeRateLimit(auth.keyId) : takeConnectionRate(auth.connectionId)))) {
     return rpcError(429, -32002, "呼び出しが多すぎます。1分ほど待ってください", { "retry-after": "60" });
   }
   const text = await request.text();

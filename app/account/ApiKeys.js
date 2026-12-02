@@ -24,7 +24,8 @@ export default function ApiKeys({ keys, mcpUrl, maxKeys, maxNameLength }) {
       <p className="note small">
         Claude などの AI のアプリから、あなたの単語帳とカードを読めるようにします。
         AI に「今日のカードを読み上げて」「クイズを出して」などと頼めます。
-        クイズの結果（覚えている / 覚えていない）は、記憶テストで答えたのと同じように記録できます（カードの中身は書きかえられません）。
+        クイズの結果（覚えている / 覚えていない）は、記憶テストで答えたのと同じように記録できます。
+        カードの中身は、単語帳の画面で「AI に頼む」を押したカードの、空いている解説だけを書けます（試作）。
       </p>
       {keys.length > 0 && (
         <ul className="passkey-list">

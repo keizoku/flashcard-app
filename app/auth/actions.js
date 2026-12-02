@@ -10,12 +10,7 @@ import { GUEST_BLOCKED } from "@/lib/guest";
 import { burnPasswordCheck, checkPasswordRule, hashPassword, verifyPassword } from "@/lib/password";
 import { hashRecoveryCode } from "@/lib/recovery";
 import { checkUsernameRule, normalizeUsername } from "@/lib/username";
-
-// ログイン後に戻る先。このアプリの中のパスだけを許す
-function safeNext(raw) {
-  const next = String(raw ?? "");
-  return next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : "/";
-}
+import { safeNext } from "@/lib/safeNext";
 
 const sameHash = (a, b) => {
   if (!a || !b || a.length !== b.length) return false;

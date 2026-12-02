@@ -165,10 +165,41 @@ sequenceDiagram
   - 設定・「知ってる」の語: `user_id`
   - パスキー: `user_id`（一覧・削除。ログインのときは、端末が示したパスキーの持ち主になる）
 - 他人の単語帳・カードの ID を指定されたら、「見つかりません」と同じ扱いにする（存在するかどうかも教えない）
-- AI のアプリの窓口（`/api/mcp`）は Cookie ではなく API の鍵（`lib/apiKeys.js`）で、だれかを決める。`middleware.js` は通すだけで、
-  窓口の最初に `authenticateApiKey()` で確かめる。読むのはその人の単語帳だけ（`d.user_id = $user`、`deck_id` は `ownsDeck` で確認）。
+- AI のアプリの窓口（`/api/mcp`）は Cookie ではなく、API の鍵（`lib/apiKeys.js`）か OAuth のトークン（`lib/oauth.js`）で、だれかを決める。`middleware.js` は通すだけで、
+  窓口の最初に `authenticateApiKey()` と `authenticateAccessToken()` で確かめる。読むのはその人の単語帳だけ（`d.user_id = $user`、`deck_id` は `ownsDeck` で確認）。
   記憶テストの結果を書くのも、その人のカードだけ（`lib/reviewRecord.js` が `d.user_id` で絞る）。
+  解説を書くのも、その人が「AI に頼む」を押したカードだけ（`lib/cardAiRequests.js` が `d.user_id` と依頼で絞る）。
   API の鍵: `fck_` ＋32バイトのランダムな値。DB には sha256 だけ。おためし中は作れない。利用規約に同意していない人・期限の過ぎたおためしユーザーの鍵は通さない
+
+## Claude とつなぐ（OAuth）
+
+`lib/oauth.js`（許可・トークン・接続）、`lib/oauthClients.js`（アプリの情報）、`app/oauth/`、`app/.well-known/`。API の鍵をコピーせずに Claude とつなぐための、試作のしくみ。
+OAuth 2.1 の形で、このアプリが許可を出す側と使われる側の両方になる。できることは API の鍵と同じ（`scope` は `flashcard` の一種類）。
+
+1. Claude が鍵なしで `/api/mcp` を呼ぶ → 401 と、`/.well-known/oauth-protected-resource/api/mcp` の場所を返す。
+   Claude はそこと `/.well-known/oauth-authorization-server` を読む（どれもログインは要らない）
+2. Claude が `/oauth/authorize` を開く。ログインしていなければログイン画面、規約に同意していなければ同意の画面へ行き、終わったら戻る
+   （`next`。このアプリの中だけ。`lib/safeNext.js`。ログインの画面から新規登録に移ったときは戻らないので、Claude からつなぎ直す）
+3. 相手（`claude.ai`）・戻る先・ログイン中の ID・できることを見せて、許可するかを聞く。パソコンの中のアプリに戻るときは、注意も出す
+4. 許可すると、5分・1回だけのコードを付けて戻る（`state` と `iss` も付ける）
+5. Claude が `/oauth/token` で、コードをトークン（1時間）と更新用のトークン（30日）に替える
+
+安全のために
+
+- **つなげるのは Claude だけ**: 登録の窓口は作らない。`client_id` の URL（Client ID Metadata Document）から、アプリの情報を読む。
+  読みに行くのは `https://claude.ai/` だけ。転送は追わず、5秒・5KB まで。1日控え、つながらないときだけ7日前までの控えを使う
+- **戻る先は2種類だけ**: `https://claude.ai/api/mcp/auth_callback` と、Claude Code のための `http://localhost`・`http://127.0.0.1`（ポートだけは自由）。
+  アプリの情報にも書いてあるものに限る。アプリか戻る先が正しくなければ、アプリに戻らず画面にまちがいを出す
+- PKCE（S256）と `resource`（このアプリの `/api/mcp`）は必須。トークンも、この `resource` のものだけを通す
+- コードとトークンは sha256 だけを保存する。一度使ったコードがまた使われたら、できた接続を消す
+- 更新用のトークンは使うたびに替える。使ったものがまた使われたら、盗まれたと考えて接続を消す
+  （答えが届かなかったときの送り直しや同時の更新で切れないよう、30秒以内は通す）
+- 許可のボタンは Server Action（Next.js が `Origin` を確かめる）。値を全部確かめ直し、画面を出した人と今の人が同じかも見る。
+  ほかのサイトの中にはめ込めない（`X-Frame-Options`・`frame-ancestors`。`next.config.mjs`）
+- おためし中の人・今の規約に同意していない人は、つなげず、前のトークンも使えない
+- アカウントの画面で、自分の接続だけを見て解除できる。解除するとすぐに使えない。1つの接続で1分に60回まで、1人10個まで
+- パスワードを変えたり、復旧コードで作り直したりしても、接続と API の鍵は残る。心当たりのないものは、アカウントの画面で消す
+- 期限の切れたコード・トークン・接続は、`/api/cron/cleanup-guests` が1日1回消す
 
 ## ユーザー管理より前のデータ
 

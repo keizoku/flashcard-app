@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { closeDb, createCard, createDeck, createUser, db, loginAs, PASSWORD, resetDb } from "./db.mjs";
 
@@ -1116,4 +1117,164 @@ test("UI-31 機能の要望: ログインしていない人が、トップのリ
   await expect(page.locator(".req")).toContainText("← で前のカードに戻れるとうれしい");
   await expect(page.locator(".req")).toContainText("ログインしていない人");
   await shot(page, testInfo, "3. 管理者の要望の画面。分類ごとの数と、要望の一覧");
+});
+
+test("UI-32 AI に解説を頼む（試作）: 鍵があると画面に出る。頼むと AI 待ちと送る一言が出る。やめられる。AI のアプリが MCP で保存すると、画面が自動で新しくなりカードに解説が出る。鍵がない人には出ない", async ({ page, context, request }, testInfo) => {
+  const deck = await createDeck(me.id, { name: "Friends S1" });
+  await createCard(deck, { front: "I was skeptical about it.", word: "skeptical" });
+  await createCard(deck, { front: "She practiced solely at night.", word: "solely" });
+  await loginAs(context, me);
+
+  const panel = page.locator(".ai-request");
+  await page.goto(`/decks/${deck}`);
+  await expect(page.getByText("I was skeptical about it.").first()).toBeVisible();
+  await expect(panel).toHaveCount(0); // 鍵がないので出ない
+
+  await page.goto("/account");
+  await page.getByLabel(/単語帳・カードの内容が渡り/).check();
+  await page.getByRole("button", { name: "API の鍵を作る" }).click();
+  const key = (await page.getByLabel("API の鍵").textContent()).trim();
+  const call = async (name, args = {}) => {
+    const res = await request.post("/api/mcp", {
+      headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
+      data: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } },
+    });
+    expect(res.status()).toBe(200);
+    return (await res.json()).result.structuredContent;
+  };
+
+  await page.goto(`/decks/${deck}`);
+  await expect(panel).toContainText("つないだ AI の会社に渡ります");
+  await shot(page, testInfo, "1. 鍵があると「AI に解説を頼む」が出る。渡る内容も書いてある");
+  await panel.getByRole("button", { name: "2 枚を AI に頼む" }).click();
+  await expect(panel.getByText("AI 待ち 2 枚")).toBeVisible();
+  await expect(panel.getByText("flashcard の AI 待ちを片付けて")).toBeVisible();
+  await panel.getByRole("button", { name: "頼むのをやめる" }).click();
+  await expect(panel.getByText("AI 待ち 2 枚")).toHaveCount(0);
+  expect((await call("get_ai_requests")).pending).toBe(0);
+
+  await panel.getByRole("button", { name: "2 枚を AI に頼む" }).click();
+  await expect(panel.getByText("AI 待ち 2 枚")).toBeVisible();
+  await shot(page, testInfo, "2. 頼むと、AI 待ちの枚数と AI に送る一言が出る");
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await shot(page, testInfo, "3. スマートフォンの幅でも、横にはみ出さない");
+  await page.setViewportSize({ width: 1280, height: 800 });
+
+  const { cards } = await call("get_ai_requests");
+  const [a, b] = cards;
+  const result = (card, translation, meaning, form) => ({
+    card_id: card.card_id,
+    version: card.version,
+    translation,
+    targets: [{ index: 0, meaning, translation_form: form }],
+    examples: [{ en: "This is an example.", ja: "これは例文です。" }],
+    trivia: "語源の豆知識です。",
+  });
+  const saved = await call("save_card_explanations", {
+    results: [
+      result(a, "私はそれに懐疑的だった。", "形容詞「懐疑的な」", "懐疑的"),
+      result(b, "彼女は夜だけ練習した。", "副詞「〜だけ」", "だけ"),
+    ],
+  });
+  expect(saved).toMatchObject({ saved: 2, pending: 0 });
+  // 画面を開き直さなくても、5秒ごとの確かめで新しくなる
+  await expect(panel.getByText("AI が 2 枚の解説を保存しました")).toBeVisible({ timeout: 15000 });
+  await expect(panel.getByText(/AI 待ち \d/)).toHaveCount(0);
+  const { rows } = await db().query("SELECT ai_translation FROM cards ORDER BY id");
+  expect(rows.map((r) => r.ai_translation)).toEqual(["私はそれに懐疑的だった。", "彼女は夜だけ練習した。"]);
+  await expect(page.getByText("語源の豆知識です。").first()).toBeAttached();
+  await shot(page, testInfo, "4. AI のアプリが保存すると、画面が自動で新しくなる");
+});
+
+test("UI-33 Claude とつなぐ（OAuth・試作）: 許可の画面を開く → ログインして戻る → 許可しない / 許可する → トークンで自分の単語帳を読める → アカウントの画面で解除すると読めなくなる", async ({ page, request }, testInfo) => {
+  await createDeck(me.id, { name: "Friends S1" });
+  await createDeck(other.id, { name: "ほかの人の単語帳" });
+  // アプリの情報は、読んだあとの控えを入れておく（テストでは claude.ai につながない）
+  const clientId = "https://claude.ai/oauth/e2e-client";
+  const callback = "https://claude.ai/api/mcp/auth_callback";
+  await db().query("INSERT INTO oauth_clients (client_id, name, redirect_uris) VALUES ($1, 'Claude', $2)", [
+    clientId,
+    [callback, "http://localhost/callback"],
+  ]);
+  await page.route("https://claude.ai/**", (route) => route.fulfill({ contentType: "text/html", body: "back to Claude" }));
+
+  const origin = "http://localhost:3200";
+  const meta = await (await request.get("/.well-known/oauth-protected-resource/api/mcp")).json();
+  expect(meta).toMatchObject({ resource: `${origin}/api/mcp`, authorization_servers: [origin] });
+  const server = await (await request.get("/.well-known/oauth-authorization-server")).json();
+  const call = (token) =>
+    request.post("/api/mcp", {
+      headers: { "content-type": "application/json", ...(token ? { authorization: `Bearer ${token}` } : {}) },
+      data: { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "list_decks", arguments: {} } },
+    });
+  expect((await call()).headers()["www-authenticate"]).toContain("/.well-known/oauth-protected-resource/api/mcp");
+
+  const verifier = "v".repeat(50);
+  const authorize = (redirect = callback) =>
+    `${server.authorization_endpoint}?${new URLSearchParams({
+      response_type: "code",
+      client_id: clientId,
+      redirect_uri: redirect,
+      code_challenge: createHash("sha256").update(verifier).digest("base64url"),
+      code_challenge_method: "S256",
+      resource: meta.resource,
+      state: "abc123",
+    })}`;
+
+  await page.goto(authorize());
+  await expect(page).toHaveURL(/\/login\?next=/);
+  await page.getByLabel("ID", { exact: true }).fill("me");
+  await page.getByLabel("パスワード", { exact: true }).fill(PASSWORD);
+  await page.getByRole("button", { name: "ログイン", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "AI のアプリとつなぎますか？" })).toBeVisible();
+  await expect(page.locator(".oauth-facts")).toContainText("me");
+  await expect(page.locator(".oauth-facts")).toContainText("claude.ai");
+  await shot(page, testInfo, "1. ログインすると許可の画面に戻る。相手・戻る先・できることが出る");
+  await page.getByRole("button", { name: "許可しない" }).click();
+  await page.waitForURL((url) => url.origin === "https://claude.ai");
+  expect(new URL(page.url()).searchParams.get("error")).toBe("access_denied");
+
+  const local = await page.goto(authorize("http://localhost:51234/callback"));
+  expect(local.headers()["x-frame-options"]).toBe("DENY");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByText("今、自分で Claude Code からつなごうとしたときだけ")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await shot(page, testInfo, "2. パソコンの中のアプリに戻るときは、注意が出る（スマートフォンの幅）");
+  await page.setViewportSize({ width: 1100, height: 800 });
+
+  await page.goto(authorize());
+  await page.getByRole("button", { name: "許可してつなぐ" }).click();
+  await page.waitForURL((url) => url.origin === "https://claude.ai");
+  const back = new URL(page.url());
+  expect(back.origin + back.pathname).toBe(callback);
+  expect(back.searchParams.get("state")).toBe("abc123");
+  expect(back.searchParams.get("iss")).toBe(server.issuer);
+  const res = await request.post(server.token_endpoint, {
+    form: {
+      grant_type: "authorization_code",
+      client_id: clientId,
+      redirect_uri: callback,
+      code: back.searchParams.get("code"),
+      code_verifier: verifier,
+      resource: meta.resource,
+    },
+  });
+  expect(res.status()).toBe(200);
+  const tokens = await res.json();
+  const decks = (await (await call(tokens.access_token)).json()).result.structuredContent.decks;
+  expect(decks.map((d) => d.name)).toEqual(["Friends S1"]);
+
+  await page.goto("/account");
+  const row = page.locator(".connections li", { hasText: "Claude" });
+  await expect(row).toBeVisible();
+  await shot(page, testInfo, "3. アカウントの画面に、つないだ Claude が出る");
+  page.once("dialog", (d) => d.accept());
+  await row.getByRole("button", { name: "接続を解除" }).click();
+  await expect(row).toHaveCount(0);
+  expect((await call(tokens.access_token)).status()).toBe(401);
+
+  await page.goto(authorize("https://evil.example/callback"));
+  await expect(page.getByRole("heading", { name: "つなげませんでした" })).toBeVisible();
+  await shot(page, testInfo, "4. 戻る先が正しくないときは、アプリに戻らず、つながない");
 });

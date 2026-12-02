@@ -70,7 +70,9 @@ app/                 画面（Next.js App Router）
   api/study-time/    画面から勉強時間を受け取る（POST。sendBeacon で送ってくる）
   api/scenes/[id]/image/  物語の場面の絵を見る（GET）・取り込む（POST）。自分の場面だけ
   api/cron/cleanup-guests/  期限の過ぎたおためしユーザーを削除する（GET。Vercel の Cron が1日1回呼ぶ）
-  api/mcp/           AI のアプリ（MCP のクライアント）の窓口（POST。Cookie ではなく API の鍵で、だれかを決める）
+  api/mcp/           AI のアプリ（MCP のクライアント）の窓口（POST。Cookie ではなく API の鍵か OAuth のトークンで、だれかを決める）
+  oauth/             Claude とつなぐ: 許可の画面（authorize）と、トークンの窓口（token。POST）
+  .well-known/       Claude が読む、許可のもらい方の情報（GET。ログインは要らない）
   components/        共通の部品（読み上げ、強調表示、タグ、動画プレーヤー、勉強時間の計測など）
 lib/                 サーバー側のロジック（画面から独立。単体テストの主な対象）
 db/migrations/       テーブルの変更履歴（番号順）
@@ -90,8 +92,10 @@ docs/                設計書
 
 画面は Server Component で DB を直接読み、変更は Server Action（`"use server"` の関数）で行う。API のエンドポイントは
 `app/api/` の4つだけ（勉強時間の記録 `study-time`、場面の絵 `scenes/[id]/image`、期限の過ぎたおためしユーザーを消す `cron/cleanup-guests`、AI のアプリの窓口 `mcp`）。
+ほかに、Claude とつなぐための `oauth/token` と `.well-known/`（3つ）がある（`lib/oauth.js`。[auth.md](auth.md#claude-とつなぐoauth)）。
 `mcp` は `lib/apiKeys.js`（鍵の確認と回数の制限）と `lib/mcp.js`（JSON-RPC のやりとりとツール）を使う。
 記憶テストの記録は `lib/reviewRecord.js` にまとめ、学習の画面の Server Action と `mcp` の両方が使う。
+「AI に解説を頼む」（試作）の依頼・受け渡し・保存は `lib/cardAiRequests.js` にまとめ、単語帳の画面の Server Action と `mcp` の両方が使う。
 
 ```mermaid
 sequenceDiagram

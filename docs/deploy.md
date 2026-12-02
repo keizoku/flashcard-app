@@ -116,6 +116,14 @@ URL は `https://<公開した URL>/api/mcp`（手元なら `http://localhost:30
   `"flashcard": { "command": "npx", "args": ["-y", "mcp-remote", "<URL>", "--header", "Authorization: Bearer <鍵>"] }` を足す（Node.js が要る）
 - 確かめ方（鍵だけで、ほかには何も要らない）:
   `curl -s <URL> -H "Authorization: Bearer <鍵>" -H "content-type: application/json" -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'`
+- 鍵なしでつなぐ（OAuth。試作。[auth.md](auth.md#claude-とつなぐoauth)）
+  - 手元（Claude Code だけ）: ターミナルで `claude mcp add --transport http flashcard-oauth http://localhost:3000/api/mcp`（鍵は付けない）。
+    Claude Code の `/mcp` で `flashcard-oauth` を選んで認証すると、ブラウザに許可の画面が開く
+  - 公開した URL: Claude の「コネクタ」の設定で、カスタムコネクタに `https://<公開した URL>/api/mcp` を追加する。
+    このアプリの URL（`APP_URL`、なければ Vercel の本番の URL）と、登録する URL のドメインを同じにする（ちがうとつなげない）。
+    Claude は自社のサーバーからつなぐので、接続元を制限しない。Vercel のサーバーから `https://claude.ai/` を読めることも必要
+- 解説を頼む（試作）: 単語帳の画面で「AI に頼む」を押し、AI のアプリに「flashcard の AI 待ちを片付けて」と送る。
+  前からつないでいるときは、新しいツールを読み込むため、AI のアプリをつなぎ直す（Claude Code は新しいセッションを始める）。鍵はそのままでよい
 - 鍵は人に見せない。もれたら、アカウントの画面で削除して作り直す
 
 ## 公開したあとに気をつけること

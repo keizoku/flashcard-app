@@ -2,14 +2,16 @@ import { ChangePasswordForm, RegenerateRecoveryForm } from "@/app/auth/AuthForms
 import { logout } from "@/app/auth/actions";
 import { PasskeyManager } from "@/app/auth/PasskeyButtons";
 import { listApiKeys, MAX_API_KEY_NAME_LENGTH, MAX_API_KEYS } from "@/lib/apiKeys";
-import { appOrigin } from "@/lib/appUrl";
+import { appOrigin, isHttpsApp } from "@/lib/appUrl";
 import { requireUser } from "@/lib/auth";
 import { pool } from "@/lib/db";
 import { GUEST_LIMITS, guestHoursLeft } from "@/lib/guest";
 import EndGuestButton from "@/app/try/EndGuestButton";
+import { listConnections } from "@/lib/oauth";
 import { listPasskeys, MAX_PASSKEY_NAME_LENGTH } from "@/lib/passkeys";
 import { getDisplayName, MAX_DISPLAY_NAME_LENGTH } from "@/lib/sharing";
 import ApiKeys from "./ApiKeys";
+import Connections from "./Connections";
 import DisplayNameForm from "./DisplayNameForm";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +23,7 @@ export default async function AccountPage() {
   const displayName = await getDisplayName(user.id);
   const passkeys = await listPasskeys(user.id);
   const apiKeys = await listApiKeys(user.id);
+  const connections = await listConnections(user.id);
   const { rows } = await pool.query("SELECT recovery_code_hash IS NOT NULL AS has FROM users WHERE id = $1", [user.id]);
   const hasRecoveryCode = rows[0]?.has ?? false;
   return (
@@ -45,6 +48,10 @@ export default async function AccountPage() {
         パスワードを忘れたときに、パスワードを作り直すためのコードです。なくしたときは、ここで作り直します（前のコードは使えなくなります）。
       </p>
       <RegenerateRecoveryForm />
+      <h2>
+        Claude とつなぐ <span className="badge">試作</span>
+      </h2>
+      <Connections connections={connections} mcpUrl={`${appOrigin()}/api/mcp`} isPublic={isHttpsApp()} />
       <h2>AI のアプリとつなぐ（API の鍵）</h2>
       <ApiKeys keys={apiKeys} mcpUrl={`${appOrigin()}/api/mcp`} maxKeys={MAX_API_KEYS} maxNameLength={MAX_API_KEY_NAME_LENGTH} />
       <h2>ログアウト</h2>

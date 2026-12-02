@@ -12,6 +12,7 @@ import {
   finishPasskeyLogin,
   finishPasskeyRegistration,
 } from "@/lib/passkeys";
+import { safeNext } from "@/lib/safeNext";
 
 // パスキーの登録・ログイン・削除（画面の部品 app/auth/PasskeyButtons.js から呼ぶ）。
 // 合言葉（challenge）の場所を示す値は、この Cookie に入れる（5分。JavaScript からは読めない）
@@ -32,12 +33,6 @@ async function takeChallengeCookie() {
   const token = store.get(CHALLENGE_COOKIE)?.value ?? null;
   store.delete(CHALLENGE_COOKIE);
   return token;
-}
-
-// ログイン後に戻る先。このアプリの中のパスだけを許す
-function safeNext(raw) {
-  const next = String(raw ?? "");
-  return next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : "/";
 }
 
 // ---- 登録（アカウントの画面） ----

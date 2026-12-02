@@ -3,10 +3,11 @@
 import { useActionState } from "react";
 import { agreeToTerms } from "./actions";
 
-export default function AgreeForm() {
+export default function AgreeForm({ next = "/" }) {
   const [state, action, pending] = useActionState(agreeToTerms, { error: null });
   return (
     <form action={action} className="add-form auth-form">
+      <input type="hidden" name="next" value={next} />
       <TermsCheckbox />
       {state.error && (
         <p className="error" role="alert">

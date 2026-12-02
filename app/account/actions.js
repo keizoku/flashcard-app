@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { createApiKey, deleteApiKey } from "@/lib/apiKeys";
+import { deleteConnection } from "@/lib/oauth";
 import { setDisplayName } from "@/lib/sharing";
 
 // 表示名を変える（公開したデッキに、作った人として出る）
@@ -34,6 +35,16 @@ export async function deleteApiKeyAction(keyId) {
   if (!Number.isSafeInteger(id)) return { error: "見つかりません" };
   const r = await deleteApiKey(user.id, id);
   if (!r.deleted) return { error: "見つかりません" };
+  revalidatePath("/account");
+  return { error: null };
+}
+
+// AI のアプリとの接続（OAuth）を解除する（自分のものだけ）。トークンは、すぐに使えなくなる
+export async function deleteConnectionAction(connectionId) {
+  const user = await requireUser();
+  const id = Number(connectionId);
+  if (!Number.isSafeInteger(id) || id < 1 || id > 2147483647) return { error: "見つかりません" };
+  if (!(await deleteConnection(user.id, id)).deleted) return { error: "見つかりません" };
   revalidatePath("/account");
   return { error: null };
 }

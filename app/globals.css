@@ -976,7 +976,9 @@ kbd {
 .publish-panel h2 { margin: 0; }
 .publish-panel p { margin: 0; }
 .import-shared button:not(.secondary-button),
-.publish-panel button:not(.secondary-button) {
+.publish-panel button:not(.secondary-button),
+.ai-request .form-buttons button:not(.secondary-button),
+.oauth-page .form-buttons button:not(.secondary-button) {
   font: inherit;
   font-weight: 600;
   padding: 10px 18px;
@@ -987,7 +989,9 @@ kbd {
   cursor: pointer;
 }
 .import-shared button:disabled,
-.publish-panel button:disabled { opacity: 0.5; cursor: default; }
+.publish-panel button:disabled,
+.ai-request .form-buttons button:disabled,
+.oauth-page .form-buttons button:disabled { opacity: 0.5; cursor: default; }
 
 /* トップの「はじめの4ステップ」（app/Onboarding.js） */
 .onboarding {
@@ -1124,3 +1128,17 @@ kbd {
 .req dd { margin: 0; overflow-wrap: anywhere; }
 .req-foot { margin: 8px 0 0; font-size: 0.8rem; color: var(--muted); }
 .req-filter { font-size: 0.85rem; font-weight: normal; margin-left: 8px; color: var(--muted); }
+
+/* AI に解説を頼む（試作。app/decks/[id]/AiRequestPanel.js） */
+.ai-request { border: 1px solid var(--border); border-radius: 10px; background: var(--card); padding: 14px 16px; margin: 0 0 16px; }
+.ai-request h2 { font-size: 1rem; margin: 0 0 8px; }
+.ai-request p { margin: 0 0 8px; }
+.ai-request .form-buttons { margin: 0; }
+.ai-request-phrase { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ai-request-phrase code { padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; overflow-wrap: anywhere; }
+
+/* AI のアプリに許可を出す画面 */
+.oauth-facts { margin: 16px 0; }
+.oauth-facts dt { font-size: 0.85rem; color: var(--muted); }
+.oauth-facts dd { margin: 0 0 10px; font-weight: 600; overflow-wrap: anywhere; }
+.connections code { overflow-wrap: anywhere; }
