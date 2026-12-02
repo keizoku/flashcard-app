@@ -64,8 +64,8 @@ app/                 画面（Next.js App Router）
     edit/            単語帳の編集・削除
   cards/[id]/edit/   カードの編集・削除
   stories/new/       覚えた語で物語を作る
-  settings/          設定の画面（レベル・読み上げ・「知ってる」の語・アカウント・AI とのつなぎ）
-  account/           設定の画面のアカウントの部品（表示名・API の鍵・Claude との接続）と操作。/account は /settings へ転送
+  settings/          設定の画面（学習・アカウント・AI とつなぐ をタブで切り替え。?tab=account など）
+  account/           設定の画面のアカウントの部品（表示名・API の鍵・Claude との接続）と操作。/account は /settings?tab=account へ転送
   stats/             統計（勉強時間と、手で時間を足すフォームも）
   admin/             管理者の画面（ユーザーの数・使われ方の集計、利用者の一覧と一人ずつの動き（users/[id]）、機能の要望（requests）。ADMIN_USERNAMES の人だけ）
   api/study-time/    画面から勉強時間を受け取る（POST。sendBeacon で送ってくる）

@@ -1,6 +1,8 @@
 import { existsSync } from "node:fs";
 import { beforeEach, describe, expect, test } from "vitest";
 import RootLayout from "@/app/layout";
+import SettingsPage from "@/app/settings/page";
+import { pool } from "@/lib/db";
 import { setDisplayName } from "@/lib/sharing";
 import { createUser, loginAs, resetDb } from "../helpers.js";
 
@@ -70,5 +72,48 @@ describe("ほかの人の単語帳を使う入り口", () => {
     // 公開していない単語帳の動画を集める画面と道具は、もうない
     expect(existsSync("app/search")).toBe(false);
     expect(existsSync("lib/recommend.js")).toBe(false);
+  });
+});
+
+// 設定の画面: タブで切り替え、選んだタブの中身だけを出す
+describe("設定の画面のタブ", () => {
+  const open = (tab) => SettingsPage({ searchParams: Promise.resolve(tab ? { tab } : {}) });
+  // 選んでいるタブ（aria-current="page"）の文字
+  const current = (node) => {
+    if (node == null || typeof node !== "object") return null;
+    if (Array.isArray(node)) return node.map(current).find(Boolean) ?? null;
+    if (node.props?.["aria-current"] === "page") return textOf(node);
+    return current(node.props?.children);
+  };
+
+  test("SS-12 タブの URL（学習 /settings・アカウント ?tab=account・AI ?tab=ai）。選んだタブの中身だけを出す。知らないタブは学習", async () => {
+    let page = await open();
+    expect(hrefsOf(page)).toEqual(expect.arrayContaining(["/settings", "/settings?tab=account", "/settings?tab=ai"]));
+    expect(current(page)).toBe("学習");
+    expect(textOf(page)).toContain("「知ってる」にした単語");
+    expect(textOf(page)).not.toContain("ログイン中の ID");
+
+    page = await open("account");
+    expect(current(page)).toBe("アカウント");
+    expect(textOf(page)).toContain("ログイン中の ID");
+    expect(textOf(page)).not.toContain("「知ってる」にした単語");
+    expect(textOf(page)).not.toContain("API の鍵");
+
+    page = await open("ai");
+    expect(current(page)).toBe("AI とつなぐ");
+    expect(textOf(page)).toContain("API の鍵");
+    expect(textOf(page)).not.toContain("ログイン中の ID");
+
+    expect(current(await open("nope"))).toBe("学習");
+  });
+
+  test("SS-13 おためし中は「AI とつなぐ」のタブがない。?tab=ai を開いても学習を出す", async () => {
+    await pool.query("UPDATE users SET guest_expires_at = now() + interval '1 day' WHERE id = $1", [me.id]);
+    let page = await open("ai");
+    expect(hrefsOf(page)).not.toContain("/settings?tab=ai");
+    expect(current(page)).toBe("学習");
+    page = await open("account");
+    expect(current(page)).toBe("おためし");
+    expect(textOf(page)).toContain("おためしを終える");
   });
 });

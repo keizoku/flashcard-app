@@ -24,24 +24,43 @@ import SettingsForm from "./SettingsForm";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "設定 | フラッシュカード" };
 
-// 設定: 学習（レベル・読み上げ・「知ってる」の語）と、アカウント・AI のアプリとのつなぎを、1つの画面にまとめる
-export default async function SettingsPage() {
+// 設定: 学習（レベル・読み上げ・「知ってる」の語）・アカウント・AI のアプリとのつなぎを、タブで切り替える。
+// タブごとに URL を分け（/settings?tab=account など）、ほかの画面からそのタブを直接開けるようにする。
+// 選んだタブの中身だけを、サーバーで組み立てる（ほかのタブのデータは読まない）
+function settingsHref(tab) {
+  return tab === "learning" ? "/settings" : `/settings?tab=${tab}`;
+}
+
+export default async function SettingsPage({ searchParams } = {}) {
   const user = await requireUser();
   const guest = Boolean(user.guestExpiresAt);
+  const tabs = [
+    { key: "learning", label: "学習" },
+    { key: "account", label: guest ? "おためし" : "アカウント" },
+    // おためし中は、AI のアプリとつながない
+    ...(guest ? [] : [{ key: "ai", label: "AI とつなぐ" }]),
+  ];
+  const asked = (await searchParams)?.tab;
+  const tab = tabs.some((t) => t.key === asked) ? asked : "learning";
+  let body;
+  if (tab === "account") body = guest ? GuestAccount({ expiresAt: user.guestExpiresAt }) : await Account({ user });
+  else if (tab === "ai") body = await Ai({ userId: user.id });
+  else body = await Learning({ userId: user.id });
   return (
     <main className="settings-page">
       <p className="back-link">
         <Link href="/">← 単語帳の一覧</Link>
       </p>
       <h1>設定</h1>
-      <nav className="settings-toc" aria-label="設定の目次">
-        <a href="#learning">学習</a>
-        <a href="#account">{guest ? "おためし" : "アカウント"}</a>
-        {!guest && <a href="#ai">AI とつなぐ</a>}
+      <nav className="settings-tabs" aria-label="設定の種類">
+        {tabs.map((t) => (
+          <Link key={t.key} href={settingsHref(t.key)} aria-current={t.key === tab ? "page" : undefined}>
+            {t.label}
+          </Link>
+        ))}
       </nav>
       {/* 中身をそのまま組み立てる（データを読む関数として呼ぶ） */}
-      {await Learning({ userId: user.id })}
-      {guest ? GuestAccount({ expiresAt: user.guestExpiresAt }) : await Account({ user })}
+      {body}
     </main>
   );
 }
@@ -53,7 +72,7 @@ async function Learning({ userId }) {
   const { rows: known } = await pool.query("SELECT word FROM known_words WHERE user_id = $1 ORDER BY word", [userId]);
   return (
     <section aria-labelledby="learning">
-      <h2 id="learning">学習</h2>
+      <h2 id="learning" className="sr-only">学習</h2>
       <h3>レベル</h3>
       <p className="note">
         いまの設定: <strong>{settings.levelLabel}</strong>（上位 {settings.vocabSize.toLocaleString()} 語）
@@ -77,51 +96,54 @@ async function Learning({ userId }) {
 async function Account({ user }) {
   const displayName = await getDisplayName(user.id);
   const passkeys = await listPasskeys(user.id);
-  const apiKeys = await listApiKeys(user.id);
-  const connections = await listConnections(user.id);
   const { rows } = await pool.query("SELECT recovery_code_hash IS NOT NULL AS has FROM users WHERE id = $1", [user.id]);
   const hasRecoveryCode = rows[0]?.has ?? false;
+  return (
+    <section aria-labelledby="account">
+      <h2 id="account" className="sr-only">アカウント</h2>
+      <p className="note">
+        ログイン中の ID: <strong>{user.username}</strong>
+      </p>
+      {!hasRecoveryCode && (
+        <p className="error" role="note">
+          復旧コードがまだありません。パスワードを忘れたときに戻れるよう、下の「復旧コード」で作ってください。
+        </p>
+      )}
+      <h3>表示名</h3>
+      <DisplayNameForm initialName={displayName} maxLength={MAX_DISPLAY_NAME_LENGTH} />
+      <h3>パスキー</h3>
+      <PasskeyManager passkeys={passkeys} maxNameLength={MAX_PASSKEY_NAME_LENGTH} />
+      <h3>パスワードを変更</h3>
+      <ChangePasswordForm />
+      <h3>復旧コード</h3>
+      <p className="note small">
+        パスワードを忘れたときに、パスワードを作り直すためのコードです。なくしたときは、ここで作り直します（前のコードは使えなくなります）。
+      </p>
+      <RegenerateRecoveryForm />
+      <h3>ログアウト</h3>
+      <form action={logout}>
+        <button type="submit" className="secondary-button">
+          ログアウト
+        </button>
+      </form>
+    </section>
+  );
+}
+
+async function Ai({ userId }) {
+  const apiKeys = await listApiKeys(userId);
+  const connections = await listConnections(userId);
   const mcpUrl = `${appOrigin()}/api/mcp`;
   return (
-    <>
-      <section aria-labelledby="account">
-        <h2 id="account">アカウント</h2>
-        <p className="note">
-          ログイン中の ID: <strong>{user.username}</strong>
-        </p>
-        {!hasRecoveryCode && (
-          <p className="error" role="note">
-            復旧コードがまだありません。パスワードを忘れたときに戻れるよう、下の「復旧コード」で作ってください。
-          </p>
-        )}
-        <h3>表示名</h3>
-        <DisplayNameForm initialName={displayName} maxLength={MAX_DISPLAY_NAME_LENGTH} />
-        <h3>パスキー</h3>
-        <PasskeyManager passkeys={passkeys} maxNameLength={MAX_PASSKEY_NAME_LENGTH} />
-        <h3>パスワードを変更</h3>
-        <ChangePasswordForm />
-        <h3>復旧コード</h3>
-        <p className="note small">
-          パスワードを忘れたときに、パスワードを作り直すためのコードです。なくしたときは、ここで作り直します（前のコードは使えなくなります）。
-        </p>
-        <RegenerateRecoveryForm />
-        <h3>ログアウト</h3>
-        <form action={logout}>
-          <button type="submit" className="secondary-button">
-            ログアウト
-          </button>
-        </form>
-      </section>
-      <section aria-labelledby="ai">
-        <h2 id="ai">AI のアプリとつなぐ</h2>
-        <h3>
-          Claude とつなぐ <span className="badge">試作</span>
-        </h3>
-        <Connections connections={connections} mcpUrl={mcpUrl} isPublic={isHttpsApp()} />
-        <h3>API の鍵</h3>
-        <ApiKeys keys={apiKeys} mcpUrl={mcpUrl} maxKeys={MAX_API_KEYS} maxNameLength={MAX_API_KEY_NAME_LENGTH} />
-      </section>
-    </>
+    <section aria-labelledby="ai">
+      <h2 id="ai" className="sr-only">AI のアプリとつなぐ</h2>
+      <h3>
+        Claude とつなぐ <span className="badge">試作</span>
+      </h3>
+      <Connections connections={connections} mcpUrl={mcpUrl} isPublic={isHttpsApp()} />
+      <h3>API の鍵</h3>
+      <ApiKeys keys={apiKeys} mcpUrl={mcpUrl} maxKeys={MAX_API_KEYS} maxNameLength={MAX_API_KEY_NAME_LENGTH} />
+    </section>
   );
 }
 
@@ -129,7 +151,7 @@ async function Account({ user }) {
 function GuestAccount({ expiresAt }) {
   return (
     <section aria-labelledby="account">
-      <h2 id="account">おためし中</h2>
+      <h2 id="account" className="sr-only">おためし中</h2>
       <p>
         <strong>
           {new Date(expiresAt).toLocaleString("ja-JP", { timeZone: "Asia/Tokyo", dateStyle: "medium", timeStyle: "short" })}

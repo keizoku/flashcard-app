@@ -24,7 +24,7 @@ export default async function RootLayout({ children }) {
                   <Link href="/shared">みんなの単語帳</Link>
                   <Link href="/stats">統計</Link>
                   <Link href="/settings">設定</Link>
-                  <Link href="/settings#account" className="nav-guest" title="おためし中。期限が来ると、アカウントごと削除されます">
+                  <Link href="/settings?tab=account" className="nav-guest" title="おためし中。期限が来ると、アカウントごと削除されます">
                     おためし中（あと {guestHoursLeft(user.guestExpiresAt)} 時間）
                   </Link>
                 </>

@@ -38,7 +38,7 @@ export default function PublishPanel({ deckId, published, displayName }) {
             （そのときのカードと解説がコピーされます。あなたの学習の記録は見えません）。
             {!displayName && (
               <>
-                {" "}公開するには、先に<Link href="/settings#account">設定</Link>で表示名を決めてください。
+                {" "}公開するには、先に<Link href="/settings?tab=account">設定</Link>で表示名を決めてください。
               </>
             )}
           </p>
