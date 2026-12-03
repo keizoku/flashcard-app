@@ -8,7 +8,7 @@ import "./globals.css";
 import { APP_NAME } from "@/lib/appName";
 
 export const metadata = {
-  // 画面ごとの題名のあとに、アプリの名前を付ける（「設定 | イマージョン・フラッシュカード」）
+  // 画面ごとの題名のあとに、アプリの名前を付ける（「設定 | イマージョン単語帳」）
   title: { default: APP_NAME, template: `%s | ${APP_NAME}` },
   description: "イマージョン学習のための単語帳。YouTube の字幕から、ちょうどいい1語を拾って覚えるアプリ",
 };

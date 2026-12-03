@@ -1,6 +1,6 @@
 # flashcard-app
 
-イマージョン学習のための暗記カードアプリ「イマージョン・フラッシュカード」。Next.js と PostgreSQL を Docker で動かします（Mac に Node.js を入れる必要はありません）。
+イマージョン学習のための単語帳アプリ「イマージョン単語帳」。Next.js と PostgreSQL を Docker で動かします（Mac に Node.js を入れる必要はありません）。
 
 ## はじめて使うとき（セットアップ）
 

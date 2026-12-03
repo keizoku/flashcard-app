@@ -44,17 +44,17 @@ describe("Claude に字幕を取ってきてもらう", () => {
 
   test("CH-03 頼む文に、単語帳の名前・ID と、動画の URL（なければ「いま開いている動画」）を入れる", () => {
     expect(aiCaptionRequestText({ deckId: 7, deckName: "Friends S1", videoUrl: "https://www.youtube.com/watch?v=abcdefghijk" })).toBe(
-      "YouTube の動画 https://www.youtube.com/watch?v=abcdefghijk の英語の字幕（文字起こし）を、イマージョン・フラッシュカードの単語帳「Friends S1」（ID: 7）に入れて、整えてください。"
+      "YouTube の動画 https://www.youtube.com/watch?v=abcdefghijk の英語の字幕（文字起こし）を、イマージョン単語帳の「Friends S1」（単語帳の ID: 7）に入れて、整えてください。"
     );
     expect(aiCaptionRequestText({ deckId: 7, deckName: "Friends S1", videoUrl: null })).toBe(
-      "いま開いている YouTube の動画の英語の字幕（文字起こし）を、イマージョン・フラッシュカードの単語帳「Friends S1」（ID: 7）に入れて、整えてください。"
+      "いま開いている YouTube の動画の英語の字幕（文字起こし）を、イマージョン単語帳の「Friends S1」（単語帳の ID: 7）に入れて、整えてください。"
     );
   });
 
   test("CH-04 方法1（Claude）に、AI のアプリとつないでいるかと、この単語帳の頼む文を渡す。方法2は番号つき。おためし中は方法1を出さず、方法2も番号なし", async () => {
     let hint = hintOf(await open());
     expect(hint.connected).toBe(false);
-    expect(hint.requestText).toContain(`「動画」（ID: ${deck}）`);
+    expect(hint.requestText).toContain(`「動画」（単語帳の ID: ${deck}）`);
     expect(hint.requestText).toContain("いま開いている");
 
     await pool.query("UPDATE decks SET video_id = 'abcdefghijk' WHERE id = $1", [deck]);

@@ -76,7 +76,7 @@ describe("ほかの人の単語帳を使う入り口", () => {
 });
 
 describe("アプリの名前", () => {
-  test("SS-14 ヘッダーの左に「イマージョン・フラッシュカード」（トップへのリンク）。画面の題名は「〇〇 | イマージョン・フラッシュカード」", async () => {
+  test("SS-14 ヘッダーの左に「イマージョン単語帳」（トップへのリンク）。画面の題名は「〇〇 | イマージョン単語帳」", async () => {
     const page = await RootLayout({ children: null });
     const brand = (function find(node) {
       if (node == null || typeof node !== "object") return null;
@@ -85,10 +85,10 @@ describe("アプリの名前", () => {
       return find(node.props?.children);
     })(page);
     expect(brand.props.href).toBe("/");
-    expect(textOf(brand)).toBe("イマージョン・フラッシュカード");
-    expect(metadata.title).toEqual({ default: "イマージョン・フラッシュカード", template: "%s | イマージョン・フラッシュカード" });
+    expect(textOf(brand)).toBe("イマージョン単語帳");
+    expect(metadata.title).toEqual({ default: "イマージョン単語帳", template: "%s | イマージョン単語帳" });
     // 前の名前だけ（「イマージョン・」なし）は、どこにも出さない
-    expect(textOf(page).replaceAll("イマージョン・フラッシュカード", "")).not.toContain("フラッシュカード");
+    expect(textOf(page).replaceAll("イマージョン単語帳", "")).not.toContain("フラッシュカード");
   });
 });
 
