@@ -1147,3 +1147,6 @@ kbd {
 .settings-tabs a[aria-current="page"] { color: var(--text); border-bottom-color: var(--text); }
 .settings-page > section { padding-top: 4px; }
 .settings-page h3 { font-size: 1.05rem; margin: 24px 0 8px; }
+
+/* 学習の答えを保存し終わるまで、リンクで移るのを待っている間 */
+body.saving-wait, body.saving-wait * { cursor: progress !important; }

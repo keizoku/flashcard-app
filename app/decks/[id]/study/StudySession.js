@@ -9,6 +9,7 @@ import { useVocabTimer } from "@/app/components/studyTimer";
 import { useSwipeKeys } from "@/app/components/useSwipeKeys";
 import VideoPlayer from "@/app/components/VideoPlayer";
 import { HighlightedMany } from "@/app/components/Highlighted";
+import { trackSave, useWaitForSavesOnLeave } from "@/app/components/pendingSaves";
 import { displayTarget } from "@/lib/format";
 import { formatTime, videoUrl } from "@/lib/youtube";
 import { recordReview, undoReview } from "./actions";
@@ -31,6 +32,8 @@ export default function StudySession({ deckId, cards, studyAll }) {
 
   const card = queue[0];
   const speech = useSpeechSettings();
+  // 答えの保存が終わる前にリンクで移ったら、保存が終わってから移る（移った先で、今日の枚数が減っているように）
+  useWaitForSavesOnLeave();
 
   // 「カードが出たら自動で読み上げる」設定なら、表の面（答えを考える面）を出したときに読み上げる
   useEffect(() => {
@@ -52,7 +55,7 @@ export default function StudySession({ deckId, cards, studyAll }) {
       if (!card || !revealed) return;
       stopSpeaking(); // 答えの面で ↑ で読み上げていたら止める
       // 記録は裏で送り、画面はすぐ次のカードへ
-      const saving = recordReview(card.id, remembered).then(
+      const saving = trackSave(recordReview(card.id, remembered)).then(
         (r) => {
           if (r.error) setError(r.error);
           return r;
@@ -81,8 +84,7 @@ export default function StudySession({ deckId, cards, studyAll }) {
     setShown((n) => n + 1);
     setRevealed(false);
     setError(null);
-    last.saving
-      .then((r) => (r.logId ? undoReview(r.logId) : { error: "前の答えを取り消せませんでした" }))
+    trackSave(last.saving.then((r) => (r.logId ? undoReview(r.logId) : { error: "前の答えを取り消せませんでした" })))
       .then((r) => r?.error && setError(r.error))
       .catch(() => setError("前の答えを取り消せませんでした。ページを再読み込み（⌘R）してください"));
   }, [history]);

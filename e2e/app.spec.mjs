@@ -103,6 +103,70 @@ test("UI-03 学習画面をキーボードで進める（→ で答え、→ で
     .toEqual([false, true]);
 });
 
+test("UI-35 学習したあと、ブラウザの「戻る」で一覧に戻っても、今日の枚数が新しくなっている（前に表示した画面のまま残らない）", async ({ page, context }, testInfo) => {
+  const deck = await createDeck(me.id, { name: "戻る単語帳" });
+  await createCard(deck, { front: "I was skeptical at first.", word: "skeptical" });
+  await createCard(deck, { front: "We figured it out.", word: "figure out" });
+  await loginAs(context, me);
+
+  await page.goto("/");
+  await expect(page.locator(".deck-due")).toHaveText(/今日 2 枚/);
+  await shot(page, testInfo, "1. 一覧に「今日 2 枚」");
+  await page.getByRole("link", { name: "戻る単語帳" }).first().click();
+  await expect(page).toHaveURL(new RegExp(`/decks/${deck}$`));
+  // リンクで進む（アプリの中の移動。「戻る」で前に表示した画面が使われる）
+  await page.locator(".study-link").click();
+  await expect(page.getByText("残り 2 枚")).toBeVisible();
+  for (let i = 0; i < 2; i++) {
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+  }
+  await expect(page.getByText(/2 枚を学習しました/)).toBeVisible();
+  // 答えは画面の裏で保存されるので、保存されるまで待つ
+  await expect
+    .poll(async () => (await db().query("SELECT COUNT(*)::int AS n FROM review_logs WHERE deck_id = $1", [deck])).rows[0].n)
+    .toBe(2);
+
+  await page.goBack(); // 単語帳の画面
+  await page.goBack(); // 一覧
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByText("戻る単語帳")).toBeVisible();
+  await expect(page.locator(".deck-due")).toHaveCount(0);
+  await shot(page, testInfo, "2. 学習して「戻る」で一覧に戻ると、今日の枚数が消えている");
+});
+
+test("UI-36 学習で答えた直後に「← 単語帳」を押しても、答えを保存し終わってから移るので、単語帳の画面・一覧で今日の枚数が減っている", async ({ page, context }, testInfo) => {
+  const deck = await createDeck(me.id, { name: "急ぐ単語帳" });
+  await createCard(deck, { front: "I was skeptical at first.", word: "skeptical" });
+  await createCard(deck, { front: "We figured it out.", word: "figure out" });
+  await loginAs(context, me);
+  // 本番のように、答えの保存（Server Action）に時間がかかるようにする
+  await page.route(`**/decks/${deck}/study*`, async (route) => {
+    if (route.request().method() === "POST") await new Promise((r) => setTimeout(r, 1500));
+    await route.continue();
+  });
+
+  await page.goto(`/decks/${deck}`);
+  await page.locator(`main a[href="/decks/${deck}/study"]`).first().click();
+  await expect(page.getByText("残り 2 枚")).toBeVisible();
+  for (let i = 0; i < 2; i++) {
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+  }
+  await expect(page.getByText(/2 枚を学習しました/)).toBeVisible();
+  // 保存が終わるのを待たずに、すぐ「← 急ぐ単語帳」を押す
+  await page.locator(".back-link a").click();
+  await expect(page).toHaveURL(new RegExp(`/decks/${deck}$`));
+  await expect(page.locator(`main a[href="/decks/${deck}/study"]`).first()).toHaveText("学習する（今日の分は終わり）");
+  await shot(page, testInfo, "1. 答えた直後に単語帳へ戻っても、今日の分は終わりになっている");
+
+  await page.getByRole("link", { name: "← 単語帳の一覧" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByText("急ぐ単語帳")).toBeVisible();
+  await expect(page.locator(".deck-due")).toHaveCount(0);
+  await shot(page, testInfo, "2. 一覧でも、今日の枚数が消えている");
+});
+
 const TRANSCRIPT = "0:00 I think this is a very good day for us.\n0:05 I was skeptical about the whole plan at first.";
 
 test("UI-04 字幕の取り込み: 保存した字幕から i+1 の文を探し、選んでカードに登録する", async ({ page, context }, testInfo) => {

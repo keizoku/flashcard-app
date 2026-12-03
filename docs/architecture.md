@@ -48,7 +48,7 @@ Docker の代わりに、アプリは Vercel、DB は Neon（どちらも無料�
 
 ```
 app/                 画面（Next.js App Router）
-  layout.js          共通のヘッダー（ログイン中は「設定」とログアウト）
+  layout.js          共通のヘッダー（ログイン中は「設定」とログアウト）。「戻る」で開いた画面を読み直す（components/RefreshOnBack.js。学習の答えの保存中なら終わってから。components/pendingSaves.js）
   page.js            トップ: 単語帳の一覧（タグで絞り込み、理解度）
   actions.js         単語帳の作成・削除、カードの追加
   auth/              ログイン・登録などの Server Action とフォーム

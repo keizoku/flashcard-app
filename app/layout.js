@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { logout } from "@/app/auth/actions";
+import RefreshOnBack from "@/app/components/RefreshOnBack";
 import { isAdmin } from "@/lib/admin";
 import { getCurrentUser } from "@/lib/auth";
 import { guestHoursLeft } from "@/lib/guest";
@@ -15,6 +16,8 @@ export default async function RootLayout({ children }) {
   return (
     <html lang="ja">
       <body>
+        {/* 「戻る」で開いた画面を読み直す（学習したあとの今日の枚数などを最新にする） */}
+        <RefreshOnBack />
         <header className="site-header">
           <nav>
             <Link href="/" className="brand">フラッシュカード</Link>
