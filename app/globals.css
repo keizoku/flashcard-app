@@ -182,6 +182,10 @@ a { color: inherit; }
   margin: 0 0 16px;
 }
 .help-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+/* 字幕の入れ方（取り込みの画面）。「2つある」と、方法1（Claude）の枠 */
+.caption-ways { margin: 16px 0 8px; }
+.ai-caption-hint .help-head { justify-content: flex-start; }
+.ai-caption-hint p { margin: 8px 0; }
 
 /* 覚えたい語（英文）と、それに当たる和訳の部分。ひと目でわかるよう、色付きの太字にする */
 :root { --target: #d9480f; --target-bg: #fff1c2; }

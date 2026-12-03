@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { CAPTION_HELP_TITLE } from "@/lib/aiCaptionRequest";
 import { CAPTION_HELP_CLOSED, CAPTION_HELP_COOKIE, PREF_COOKIE_MAX_AGE } from "@/lib/uiPrefs";
 
-// 「YouTube の字幕をコピーする方法」。はじめは開いて出す。
+// 字幕の入れ方の2つめ「自分で字幕をコピーして貼る」。はじめは開いて出す。
 // 「閉じる」を押したら、そのことを Cookie に覚えて、次からは1行だけ（押すと開く）にする
-export default function CaptionHelp({ initialClosed }) {
+export default function CaptionHelp({ initialClosed, title = CAPTION_HELP_TITLE }) {
   const [closed, setClosed] = useState(initialClosed);
 
   function close() {
@@ -16,15 +17,15 @@ export default function CaptionHelp({ initialClosed }) {
   if (closed) {
     return (
       <details className="help">
-        <summary>YouTube の字幕をコピーする方法</summary>
+        <summary>{title}</summary>
         <Steps />
       </details>
     );
   }
   return (
-    <section className="help help-open" aria-label="YouTube の字幕をコピーする方法">
+    <section className="help help-open" aria-label={title}>
       <div className="help-head">
-        <strong>YouTube の字幕をコピーする方法</strong>
+        <strong>{title}</strong>
         <button type="button" className="link-button" onClick={close}>
           閉じる
         </button>

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { pool } from "@/lib/db";
 import { hasAiConnection } from "@/lib/oauth";
-import { aiCaptionRequestText } from "@/lib/aiCaptionRequest";
+import { aiCaptionRequestText, CAPTION_HELP_TITLE, CAPTION_HELP_TITLE_ONLY } from "@/lib/aiCaptionRequest";
 import { getSettings } from "@/lib/settings";
 import { getTranscriptAiStatus } from "@/lib/transcriptAiRequests";
 import { CAPTION_HELP_CLOSED, CAPTION_HELP_COOKIE } from "@/lib/uiPrefs";
@@ -28,6 +28,7 @@ export default async function ImportPage({ params }) {
   const deck = rows[0];
   if (!deck) notFound();
   const settings = await getSettings(user.id);
+  const guest = Boolean(user.guestExpiresAt);
   const connected = await hasAiConnection(user.id);
   const aiStatus = connected ? await getTranscriptAiStatus(user.id, deck.id) : null;
   // 字幕のコピー方法: はじめは開いて出す。「閉じる」を押した人には1行だけ
@@ -43,9 +44,13 @@ export default async function ImportPage({ params }) {
         いまのレベル: <strong>{settings.levelLabel}</strong>（上位 {settings.vocabSize.toLocaleString()} 語）{" "}
         <Link href="/settings">変更</Link>
       </p>
-      <CaptionHelp initialClosed={helpClosed} />
-      {/* おためし中は AI のアプリとつなげないので出さない */}
-      {!user.guestExpiresAt && (
+      {/* 1. Claude に取ってきてもらう（おためし中は AI のアプリとつなげないので出さない） */}
+      {!guest && (
+        <p className="caption-ways">
+          <strong>字幕の入れ方は2つあります。</strong>
+        </p>
+      )}
+      {!guest && (
         <AiCaptionHint
           connected={connected}
           requestText={aiCaptionRequestText({
@@ -55,6 +60,8 @@ export default async function ImportPage({ params }) {
           })}
         />
       )}
+      {/* 2. 自分でコピーして貼る */}
+      <CaptionHelp initialClosed={helpClosed} title={guest ? CAPTION_HELP_TITLE_ONLY : CAPTION_HELP_TITLE} />
       <ImportClient
         deckId={deck.id}
         initialUrl={deck.video_id ? videoUrl(deck.video_id) : ""}

@@ -729,37 +729,34 @@ test("UI-21 はじめの4ステップの途中: レベルを保存すると「�
 });
 
 
-test("UI-22 字幕をコピーする方法: はじめは開いて出る。閉じると1行だけになり、読み込み直しても1行のまま。押せばまた読める。Claude に頼む案内は、つないでいなければ設定へ", async ({ page, context }, testInfo) => {
+test("UI-22 字幕の入れ方: 「2つある」と、方法1（Claude に取ってきてもらう）を枠で出す。つないでいなければ設定へ。方法2（自分でコピー）は、閉じると1行だけになり、読み込み直しても1行のまま。押せばまた読める", async ({ page, context }, testInfo) => {
   const deck = await createDeck(me.id, { name: "動画" });
   await loginAs(context, me);
   await page.goto(`/decks/${deck}/import`);
-  const help = page.getByRole("region", { name: "YouTube の字幕をコピーする方法" });
+  await expect(page.getByText("字幕の入れ方は2つあります。")).toBeVisible();
+  const ai = page.getByRole("region", { name: "方法1: Claude に字幕を取ってきてもらう" });
+  await expect(ai).toBeVisible();
+  // つないでいないので、頼む文の代わりに、設定の「AI とつなぐ」へ案内する
+  await expect(ai.getByRole("link", { name: "設定の「AI とつなぐ」" })).toHaveAttribute("href", "/settings?tab=ai");
+  await expect(ai.getByRole("button", { name: "頼む文をコピー" })).toHaveCount(0);
+  const help = page.getByRole("region", { name: "方法2: 自分で字幕をコピーして貼る" });
   await expect(help).toBeVisible();
   await expect(help.getByText("「文字起こしを表示」を押す")).toBeVisible();
-  await shot(page, testInfo, "1. はじめは開いて出る");
+  await shot(page, testInfo, "1. 字幕の入れ方が2つ出る。方法1（Claude）は、つないでいないので設定へ案内する。方法2は開いて出る");
 
   await help.getByRole("button", { name: "閉じる" }).click();
   await expect(help).toHaveCount(0);
-  const line = page.locator("details.help", { has: page.locator("summary", { hasText: "YouTube の字幕をコピーする方法" }) });
+  const line = page.locator("details.help");
   await expect(line).toBeVisible();
   await expect(line.getByText("「文字起こしを表示」を押す")).toBeHidden();
 
   await page.reload();
-  await expect(page.getByRole("region", { name: "YouTube の字幕をコピーする方法" })).toHaveCount(0);
-  await expect(line.locator("summary")).toHaveText("YouTube の字幕をコピーする方法");
-  await shot(page, testInfo, "2. 閉じたあとは1行だけ");
+  await expect(page.getByRole("region", { name: "方法2: 自分で字幕をコピーして貼る" })).toHaveCount(0);
+  await expect(line.locator("summary")).toHaveText("方法2: 自分で字幕をコピーして貼る");
+  await expect(ai).toBeVisible(); // 方法1 は閉じない
+  await shot(page, testInfo, "2. 方法2を閉じたあとは1行だけ。方法1は出たまま");
   await line.locator("summary").click();
   await expect(line.getByText("「文字起こしを表示」を押す")).toBeVisible();
-
-  // その下の「Claude に頼んで字幕を入れる」。AI のアプリとつないでいなければ、設定の「AI とつなぐ」へ案内する
-  const ai = page.locator("details.ai-caption-hint");
-  await ai.locator("summary").click();
-  const toSettings = ai.getByRole("link", { name: "設定の「AI とつなぐ」" });
-  await expect(toSettings).toBeVisible();
-  await expect(toSettings).toHaveAttribute("href", "/settings?tab=ai");
-  await expect(ai.getByRole("button", { name: "頼む文をコピー" })).toHaveCount(0);
-  await shot(page, testInfo, "3. 「Claude に頼んで字幕を入れる」を開くと、つないでいないので、設定へ案内する");
-  await expect(toSettings).toBeVisible();
 });
 
 // 画面を指で左右にスワイプする（touchstart → touchend）。from / to は横の位置

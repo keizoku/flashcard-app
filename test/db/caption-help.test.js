@@ -6,7 +6,7 @@ import { pool } from "@/lib/db";
 import { CAPTION_HELP_COOKIE } from "@/lib/uiPrefs";
 import { createDeck, createUser, loginAs, resetDb } from "../helpers.js";
 
-// 字幕から例文を追加する画面の「YouTube の字幕をコピーする方法」（docs/features.md）
+// 字幕から例文を追加する画面の、字幕の入れ方（方法1: Claude・方法2: 自分でコピー）（docs/features.md）
 let me;
 let deck;
 beforeEach(async () => {
@@ -38,8 +38,8 @@ describe("字幕をコピーする方法", () => {
   });
 });
 
-// 「Claude に頼んで字幕を入れる」（AiCaptionHint）
-describe("Claude に頼んで字幕を入れる", () => {
+// 字幕の入れ方の方法1「Claude に字幕を取ってきてもらう」（AiCaptionHint）
+describe("Claude に字幕を取ってきてもらう", () => {
   const hintOf = (page) => findProps(page, (p) => "requestText" in p);
 
   test("CH-03 頼む文に、単語帳の名前・ID と、動画の URL（なければ「いま開いている動画」）を入れる", () => {
@@ -51,7 +51,7 @@ describe("Claude に頼んで字幕を入れる", () => {
     );
   });
 
-  test("CH-04 AI のアプリとつないでいるかを渡す。頼む文はこの単語帳のもの。おためし中は出さない", async () => {
+  test("CH-04 方法1（Claude）に、AI のアプリとつないでいるかと、この単語帳の頼む文を渡す。方法2は番号つき。おためし中は方法1を出さず、方法2も番号なし", async () => {
     let hint = hintOf(await open());
     expect(hint.connected).toBe(false);
     expect(hint.requestText).toContain(`「動画」（ID: ${deck}）`);
@@ -63,7 +63,13 @@ describe("Claude に頼んで字幕を入れる", () => {
     expect(hint.connected).toBe(true);
     expect(hint.requestText).toContain("watch?v=abcdefghijk");
 
+    // 字幕の入れ方は2つ。方法2の見出しは番号つき
+    expect(helpOf(await open()).title).toBe("方法2: 自分で字幕をコピーして貼る");
+
+    // おためし中は方法1を出さず、方法2の見出しも番号なし
     await pool.query("UPDATE users SET guest_expires_at = now() + interval '1 day' WHERE id = $1", [me.id]);
-    expect(hintOf(await open())).toBeNull();
+    const page = await open();
+    expect(hintOf(page)).toBeNull();
+    expect(helpOf(page).title).toBe("YouTube の字幕をコピーする方法");
   });
 });
