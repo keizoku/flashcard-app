@@ -729,7 +729,7 @@ test("UI-21 はじめの4ステップの途中: レベルを保存すると「�
 });
 
 
-test("UI-22 字幕をコピーする方法: はじめは開いて出る。閉じると1行だけになり、読み込み直しても1行のまま。押せばまた読める", async ({ page, context }, testInfo) => {
+test("UI-22 字幕をコピーする方法: はじめは開いて出る。閉じると1行だけになり、読み込み直しても1行のまま。押せばまた読める。Claude に頼む案内は、つないでいなければ設定へ", async ({ page, context }, testInfo) => {
   const deck = await createDeck(me.id, { name: "動画" });
   await loginAs(context, me);
   await page.goto(`/decks/${deck}/import`);
@@ -740,7 +740,7 @@ test("UI-22 字幕をコピーする方法: はじめは開いて出る。閉じ
 
   await help.getByRole("button", { name: "閉じる" }).click();
   await expect(help).toHaveCount(0);
-  const line = page.locator("details.help");
+  const line = page.locator("details.help", { has: page.locator("summary", { hasText: "YouTube の字幕をコピーする方法" }) });
   await expect(line).toBeVisible();
   await expect(line.getByText("「文字起こしを表示」を押す")).toBeHidden();
 
@@ -750,6 +750,16 @@ test("UI-22 字幕をコピーする方法: はじめは開いて出る。閉じ
   await shot(page, testInfo, "2. 閉じたあとは1行だけ");
   await line.locator("summary").click();
   await expect(line.getByText("「文字起こしを表示」を押す")).toBeVisible();
+
+  // その下の「Claude に頼んで字幕を入れる」。AI のアプリとつないでいなければ、設定の「AI とつなぐ」へ案内する
+  const ai = page.locator("details.ai-caption-hint");
+  await ai.locator("summary").click();
+  const toSettings = ai.getByRole("link", { name: "設定の「AI とつなぐ」" });
+  await expect(toSettings).toBeVisible();
+  await expect(toSettings).toHaveAttribute("href", "/settings?tab=ai");
+  await expect(ai.getByRole("button", { name: "頼む文をコピー" })).toHaveCount(0);
+  await shot(page, testInfo, "3. 「Claude に頼んで字幕を入れる」を開くと、つないでいないので、設定へ案内する");
+  await expect(toSettings).toBeVisible();
 });
 
 // 画面を指で左右にスワイプする（touchstart → touchend）。from / to は横の位置

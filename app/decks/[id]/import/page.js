@@ -4,10 +4,12 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { pool } from "@/lib/db";
 import { hasAiConnection } from "@/lib/oauth";
+import { aiCaptionRequestText } from "@/lib/aiCaptionRequest";
 import { getSettings } from "@/lib/settings";
 import { getTranscriptAiStatus } from "@/lib/transcriptAiRequests";
 import { CAPTION_HELP_CLOSED, CAPTION_HELP_COOKIE } from "@/lib/uiPrefs";
 import { videoUrl } from "@/lib/youtube";
+import AiCaptionHint from "./AiCaptionHint";
 import CaptionHelp from "./CaptionHelp";
 import ImportClient from "./ImportClient";
 
@@ -26,7 +28,8 @@ export default async function ImportPage({ params }) {
   const deck = rows[0];
   if (!deck) notFound();
   const settings = await getSettings(user.id);
-  const aiStatus = (await hasAiConnection(user.id)) ? await getTranscriptAiStatus(user.id, deck.id) : null;
+  const connected = await hasAiConnection(user.id);
+  const aiStatus = connected ? await getTranscriptAiStatus(user.id, deck.id) : null;
   // 字幕のコピー方法: はじめは開いて出す。「閉じる」を押した人には1行だけ
   const helpClosed = (await cookies()).get(CAPTION_HELP_COOKIE)?.value === CAPTION_HELP_CLOSED;
 
@@ -41,6 +44,17 @@ export default async function ImportPage({ params }) {
         <Link href="/settings">変更</Link>
       </p>
       <CaptionHelp initialClosed={helpClosed} />
+      {/* おためし中は AI のアプリとつなげないので出さない */}
+      {!user.guestExpiresAt && (
+        <AiCaptionHint
+          connected={connected}
+          requestText={aiCaptionRequestText({
+            deckId: deck.id,
+            deckName: deck.name,
+            videoUrl: deck.video_id ? videoUrl(deck.video_id) : null,
+          })}
+        />
+      )}
       <ImportClient
         deckId={deck.id}
         initialUrl={deck.video_id ? videoUrl(deck.video_id) : ""}
