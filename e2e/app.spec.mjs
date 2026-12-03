@@ -634,6 +634,48 @@ Object.defineProperty(window, "speechSynthesis", {
 });
 `;
 
+test("UI-37 キーワードから物語を作る: いまのレベルと1つ上の段が出る。プロンプトを作り、AI の答えを貼ると物語の単語帳ができ、使った語がカードになる", async ({ page, context }, testInfo) => {
+  await loginAs(context, me);
+  await page.goto("/");
+  await page.getByRole("link", { name: "物語を作る" }).click();
+  await expect(page.getByRole("heading", { name: "物語を作る" })).toBeVisible();
+  await page.getByLabel(/キーワードから/).check();
+  await expect(page.getByText("英検準1級（5,001〜8,000 番の単語）")).toBeVisible();
+  await page.getByLabel("キーワード", { exact: true }).fill("近未来 AIに追われる 人間が弱者");
+  await page.getByRole("radio", { name: "短め（約150語）" }).last().check();
+  await shot(page, testInfo, "1. キーワードから: いまのレベル（英検2級）と、覚える単語の段（英検準1級）が出る");
+  await page.getByRole("button", { name: "プロンプトを作る" }).last().click();
+  const prompt = page.locator(".prompt-box textarea").last();
+  await expect(prompt).toContainText("近未来 AIに追われる 人間が弱者");
+  await expect(prompt).toContainText("8 個ほど選び");
+  await shot(page, testInfo, "2. プロンプトができる（候補の単語から、AI がキーワードに合うものを選ぶ）");
+
+  // AI の代わりに、候補の最初の2語を使った答えを作って貼る
+  const text = await prompt.inputValue();
+  const candidates = text.split("# 候補の語句")[1].split("# 出力の形式")[0].match(/^- ([a-z]+)$/gm).map((l) => l.slice(2));
+  const [a, b] = candidates;
+  const answer = [
+    "タイトル: The Hunt",
+    `[1] The robot said the word ${a} twice.`,
+    "訳: ロボットはその語を2回言った。",
+    `語句: ${a} = 名詞「テスト」【その語】`,
+    `[2] Then the girl wrote ${b} on the wall.`,
+    "訳: そして少女は壁に書いた。",
+    "[3] They ran away.",
+    "訳: 彼らは逃げた。",
+  ].join("\n");
+  await page.locator(".ai-answer").last().fill(answer);
+  await page.getByRole("button", { name: "物語の単語帳を作る" }).last().click();
+  await expect(page).toHaveURL(/\/decks\/\d+$/);
+  await expect(page.getByRole("heading", { name: "物語: The Hunt" })).toBeVisible();
+  const { rows } = await db().query(
+    "SELECT t.word FROM card_targets t JOIN cards c ON c.id = t.card_id JOIN decks d ON d.id = c.deck_id WHERE d.user_id = $1 ORDER BY c.id",
+    [me.id]
+  );
+  expect(rows.map((r) => r.word)).toEqual([a, b]);
+  await shot(page, testInfo, "3. 答えを貼ると物語の単語帳ができ、使った2語がカードになる");
+});
+
 test("UI-18 物語のスライド: 1文ずつ大きく出し、使った単語を強調する。自動再生で読み上げて次へ進む。再生した時間はリスニングとして記録する", async ({ page, context }, testInfo) => {
   const sentences = [
     { text: "A fox walked into the quiet forest.", translation: "キツネが静かな森に歩いて入った。" },

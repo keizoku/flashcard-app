@@ -60,7 +60,7 @@ export default async function Home({ searchParams }) {
         <h1>単語帳</h1>
         <div className="actions-row">
           <Link href="/stories/new" className="button-link">
-            覚えた単語で物語を作る
+            物語を作る
           </Link>
           <Link href="/decks/new" className="button-link study-link">
             ＋ 新しい単語帳

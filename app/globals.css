@@ -1153,3 +1153,6 @@ kbd {
 
 /* 学習の答えを保存し終わるまで、リンクで移るのを待っている間 */
 body.saving-wait, body.saving-wait * { cursor: progress !important; }
+
+/* 物語の作り方（覚えた単語から / キーワードから） */
+.story-modes { margin: 12px 0 16px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }

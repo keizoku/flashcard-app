@@ -166,6 +166,7 @@ sequenceDiagram
 | `swipe.js` | 左右のスワイプとタップを ← / → キーに置きかえる計算（iPhone・iPad 用）。画面の部品から使う | |
 | `tagCandidates.js` | 単語帳の一覧で、さらに絞り込めるタグの候補（件数の多い順、同じ件数なら文字コード順）。画面の部品から使う | |
 | `story.js` / `storyPrompt.js` | 物語のプロンプト、答えから単語帳を作る | ○ |
+| `keywordStory.js` | キーワードから作る物語: 1つ上の段と、候補の語を選ぶ | ○ |
 | `youtube.js` / `videoTitle.js` / `format.js` / `levels.js` | 小さな道具 | |
 
 `import "server-only"` が付いたファイルは、ブラウザ側に入らない（Next.js がビルド時に止める）。
