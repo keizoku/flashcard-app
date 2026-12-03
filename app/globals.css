@@ -127,14 +127,16 @@ h1 { margin: 0 0 4px; font-size: 1.6rem; }
 }
 .site-header a { color: var(--muted); text-decoration: none; white-space: nowrap; }
 .site-header a:hover { color: var(--text); }
-.site-header .brand { color: var(--text); font-weight: 700; margin-right: auto; }
-/* ブランド以外のリンク。狭い画面では右寄せのまま折り返す */
+/* アプリの名前。ほかのリンクより大きく、太く */
+.site-header .brand { color: var(--text); font-weight: 700; font-size: 1.15rem; margin-right: auto; }
+/* ブランド以外のリンク。狭い画面では、名前の下の行に右寄せで折り返す */
 .site-header .nav-links {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   align-items: center;
-  gap: 8px 20px;
+  gap: 8px 16px;
+  margin-left: auto;
 }
 
 a { color: inherit; }
@@ -937,6 +939,7 @@ kbd {
 .nav-logout button:hover { color: var(--text); }
 @media (max-width: 520px) {
   .site-header nav { font-size: 0.9rem; }
+  .site-header .brand { font-size: 1.05rem; }
   .site-header .nav-links { gap: 6px 14px; }
 }
 

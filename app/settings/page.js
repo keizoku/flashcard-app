@@ -22,7 +22,7 @@ import SpeechSettings from "./SpeechSettings";
 import SettingsForm from "./SettingsForm";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "設定 | フラッシュカード" };
+export const metadata = { title: "設定" };
 
 // 設定: 学習（レベル・読み上げ・「知ってる」の語）・アカウント・AI のアプリとのつなぎを、タブで切り替える。
 // タブごとに URL を分け（/settings?tab=account など）、ほかの画面からそのタブを直接開けるようにする。

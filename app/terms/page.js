@@ -1,6 +1,6 @@
 import TermsText from "./TermsText";
 
-export const metadata = { title: "利用規約 | フラッシュカード" };
+export const metadata = { title: "利用規約" };
 
 // 利用規約。ログインしていなくても読める（登録の前に読むため）
 export default function TermsPage() {

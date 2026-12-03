@@ -7,7 +7,7 @@ import { needsTermsAgreement } from "@/lib/terms";
 import { decideConnection } from "./actions";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "AI のアプリとの接続 | フラッシュカード", referrer: "same-origin" };
+export const metadata = { title: "AI のアプリとの接続", referrer: "same-origin" };
 
 // AI のアプリ（Claude）から来た人に、つないでよいかを聞く。
 // ログインや規約への同意が必要なときは、終わったらここに戻る

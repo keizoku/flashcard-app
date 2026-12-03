@@ -7,7 +7,7 @@ import { needsTermsAgreement } from "@/lib/terms";
 import AgreeForm from "./AgreeForm";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "利用規約への同意 | フラッシュカード" };
+export const metadata = { title: "利用規約への同意" };
 
 // 利用規約への同意。まだ同意していない人（前からのアカウント・規約が変わったとき）は、
 // ほかの画面を開くとここへ来る（lib/auth.js の requireUser）。同意しないなら、ログアウトできる

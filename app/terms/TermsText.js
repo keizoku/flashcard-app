@@ -1,11 +1,12 @@
 import { TERMS_DATE } from "@/lib/terms";
+import { APP_NAME } from "@/lib/appName";
 
 // 利用規約の本文。大事なところを変えたら、lib/terms.js の TERMS_VERSION を上げて、もう一度同意してもらう
 export default function TermsText() {
   return (
     <div className="terms">
       <p>
-        この規約は、暗記カードのアプリ「フラッシュカード」（以下「このサービス」）を使うときの決まりです。
+        この規約は、暗記カードのアプリ「{APP_NAME}」（以下「このサービス」）を使うときの決まりです。
         このサービスを使う人（以下「利用者」）は、この規約に同意したうえで使ってください。
       </p>
 

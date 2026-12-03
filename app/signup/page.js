@@ -3,7 +3,7 @@ import { SignupForm } from "@/app/auth/AuthForms";
 import { getCurrentUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "新規登録 | フラッシュカード" };
+export const metadata = { title: "新規登録" };
 
 // ログイン中に開いても、トップへは移さない。登録するとその場でログインするので、
 // 移してしまうと、復旧コードを見せる前に画面が変わってしまう（フォームの中で「ログインしています」と出す）

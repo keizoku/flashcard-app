@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { beforeEach, describe, expect, test } from "vitest";
-import RootLayout from "@/app/layout";
+import RootLayout, { metadata } from "@/app/layout";
 import SettingsPage from "@/app/settings/page";
 import { pool } from "@/lib/db";
 import { setDisplayName } from "@/lib/sharing";
@@ -72,6 +72,23 @@ describe("ほかの人の単語帳を使う入り口", () => {
     // 公開していない単語帳の動画を集める画面と道具は、もうない
     expect(existsSync("app/search")).toBe(false);
     expect(existsSync("lib/recommend.js")).toBe(false);
+  });
+});
+
+describe("アプリの名前", () => {
+  test("SS-14 ヘッダーの左に「イマージョン・フラッシュカード」（トップへのリンク）。画面の題名は「〇〇 | イマージョン・フラッシュカード」", async () => {
+    const page = await RootLayout({ children: null });
+    const brand = (function find(node) {
+      if (node == null || typeof node !== "object") return null;
+      if (Array.isArray(node)) return node.map(find).find(Boolean) ?? null;
+      if (node.props?.className === "brand") return node;
+      return find(node.props?.children);
+    })(page);
+    expect(brand.props.href).toBe("/");
+    expect(textOf(brand)).toBe("イマージョン・フラッシュカード");
+    expect(metadata.title).toEqual({ default: "イマージョン・フラッシュカード", template: "%s | イマージョン・フラッシュカード" });
+    // 前の名前だけ（「イマージョン・」なし）は、どこにも出さない
+    expect(textOf(page).replaceAll("イマージョン・フラッシュカード", "")).not.toContain("フラッシュカード");
   });
 });
 

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useActionState, useState } from "react";
 import { createApiKeyAction, deleteApiKeyAction } from "./actions";
+import { APP_NAME } from "@/lib/appName";
 
 // API の鍵（AI のアプリとつなぐ）。作る・一覧・消す。鍵は作ったときに一度だけ見せる
 export default function ApiKeys({ keys, mcpUrl, maxKeys, maxNameLength }) {
@@ -116,7 +117,7 @@ function ConnectHelp({ mcpUrl, apiKey }) {
       <pre className="code-block">{`claude mcp add --transport http flashcard ${mcpUrl} --header "Authorization: Bearer ${apiKey}"`}</pre>
       <p className="note small">Claude Desktop（設定 → 開発者 → 構成を編集 で開くファイルに足す。Node.js が要る）:</p>
       <pre className="code-block">{desktop}</pre>
-      <p className="note small">つないだら、AI に「フラッシュカードの今日のカードを、例文だけ読み上げてクイズにして」などと頼みます。</p>
+      <p className="note small">つないだら、AI に「{APP_NAME}の今日のカードを、例文だけ読み上げてクイズにして」などと頼みます。</p>
     </div>
   );
 }

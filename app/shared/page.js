@@ -3,7 +3,7 @@ import { requireUser } from "@/lib/auth";
 import { listPublicDecks } from "@/lib/sharing";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "みんなの単語帳 | フラッシュカード" };
+export const metadata = { title: "みんなの単語帳" };
 
 const dateText = (d) =>
   new Intl.DateTimeFormat("ja-JP", { timeZone: "Asia/Tokyo", year: "numeric", month: "numeric", day: "numeric" }).format(d);

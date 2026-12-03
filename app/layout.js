@@ -5,9 +5,11 @@ import { isAdmin } from "@/lib/admin";
 import { getCurrentUser } from "@/lib/auth";
 import { guestHoursLeft } from "@/lib/guest";
 import "./globals.css";
+import { APP_NAME } from "@/lib/appName";
 
 export const metadata = {
-  title: "フラッシュカード",
+  // 画面ごとの題名のあとに、アプリの名前を付ける（「設定 | イマージョン・フラッシュカード」）
+  title: { default: APP_NAME, template: `%s | ${APP_NAME}` },
   description: "イマージョン学習のための単語帳。YouTube の字幕から、ちょうどいい1語を拾って覚えるアプリ",
 };
 
@@ -20,7 +22,7 @@ export default async function RootLayout({ children }) {
         <RefreshOnBack />
         <header className="site-header">
           <nav>
-            <Link href="/" className="brand">フラッシュカード</Link>
+            <Link href="/" className="brand">{APP_NAME}</Link>
             <div className="nav-links">
               {user?.guestExpiresAt ? (
                 <>

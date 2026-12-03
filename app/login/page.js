@@ -4,7 +4,7 @@ import { LoginForm } from "@/app/auth/AuthForms";
 import { PasskeyLoginButton } from "@/app/auth/PasskeyButtons";
 import { getCurrentUser } from "@/lib/auth";
 
-export const metadata = { title: "ログイン | フラッシュカード" };
+export const metadata = { title: "ログイン" };
 
 export default async function LoginPage({ searchParams }) {
   if (await getCurrentUser()) redirect("/");

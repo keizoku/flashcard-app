@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { formatReleaseDate, RELEASE_NOTES } from "@/lib/releaseNotes";
+import { APP_NAME } from "@/lib/appName";
 
 export const metadata = {
-  title: "新しくなったこと | フラッシュカード",
-  description: "フラッシュカード（イマージョン学習のための単語帳）で、新しく使えるようになった機能のお知らせです。",
+  title: "新しくなったこと",
+  description: `${APP_NAME}（イマージョン学習のための単語帳）で、新しく使えるようになった機能のお知らせです。`,
 };
 
 // リリースノート（/releases）。ログインしていなくても見られる。

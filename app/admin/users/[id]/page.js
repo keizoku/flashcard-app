@@ -7,7 +7,7 @@ import { TERMS_VERSION } from "@/lib/terms";
 import { formatDate, formatDateTime, formatTime } from "../../format";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "利用者 | 管理 | フラッシュカード" };
+export const metadata = { title: "利用者 | 管理" };
 
 const DAYS = 30;
 

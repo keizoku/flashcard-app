@@ -8,7 +8,7 @@ import DailyTable from "./DailyTable";
 import UserList from "./UserList";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "管理 | フラッシュカード" };
+export const metadata = { title: "管理" };
 
 const DAYS = 30;
 

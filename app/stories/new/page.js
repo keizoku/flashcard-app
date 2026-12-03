@@ -5,7 +5,7 @@ import { getWordPoolCounts } from "@/lib/story";
 import StoryForm from "./StoryForm";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "物語を作る | フラッシュカード" };
+export const metadata = { title: "物語を作る" };
 
 export default async function NewStoryPage() {
   const user = await requireUser();

@@ -1,9 +1,10 @@
 import Link from "next/link";
 import RequestForm from "./RequestForm";
+import { APP_NAME } from "@/lib/appName";
 
 export const metadata = {
-  title: "機能の要望 | フラッシュカード",
-  description: "フラッシュカードに、ほしい機能・直してほしいところを送れます。",
+  title: "機能の要望",
+  description: `${APP_NAME}に、ほしい機能・直してほしいところを送れます。`,
 };
 
 // 機能の要望（/requests）。ログインしていなくても出せる。

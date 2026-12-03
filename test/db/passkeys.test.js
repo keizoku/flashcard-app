@@ -36,7 +36,7 @@ async function register(user, name = "iPhone") {
 describe("パスキーの登録", () => {
   test("PK-01 登録の options: このアプリのドメイン（APP_URL）で、端末に保存するパスキーを求める。登録ずみの端末は除く", async () => {
     let { options } = await beginPasskeyRegistration(me);
-    expect(options.rp).toMatchObject({ id: "localhost", name: "フラッシュカード" });
+    expect(options.rp).toMatchObject({ id: "localhost", name: "イマージョン・フラッシュカード" });
     expect(options.user.name).toBe("me");
     expect(options.authenticatorSelection.residentKey).toBe("required");
     expect(options.excludeCredentials).toEqual([]);

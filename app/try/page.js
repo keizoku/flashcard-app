@@ -5,7 +5,7 @@ import { GUEST_HOURS, GUEST_LIMITS } from "@/lib/guest";
 import TryForm from "./TryForm";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "登録せずに試す | フラッシュカード" };
+export const metadata = { title: "登録せずに試す" };
 
 // おためし（新規登録をせずに、1日だけ全機能を試す）の説明と、始めるボタン
 export default async function TryPage() {

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { RecoverForm } from "@/app/auth/AuthForms";
 
-export const metadata = { title: "パスワードを忘れたとき | フラッシュカード" };
+export const metadata = { title: "パスワードを忘れたとき" };
 
 export default function ForgotPasswordPage() {
   return (

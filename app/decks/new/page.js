@@ -5,7 +5,7 @@ import { SAMPLE_VIDEOS } from "@/lib/sampleVideos";
 import { getAllTags } from "@/lib/tags";
 import AddDeckForm from "./AddDeckForm";
 
-export const metadata = { title: "新しい単語帳 | フラッシュカード" };
+export const metadata = { title: "新しい単語帳" };
 
 export const dynamic = "force-dynamic";
 

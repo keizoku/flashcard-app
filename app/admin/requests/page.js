@@ -13,7 +13,7 @@ import {
 import { formatDateTime } from "../format";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "機能の要望 | 管理 | フラッシュカード" };
+export const metadata = { title: "機能の要望 | 管理" };
 
 const pick = (list, v) => (list.some((x) => x.value === v) ? v : null);
 
