@@ -6,8 +6,8 @@ import { needsExplanation } from "@/lib/cardPrompts";
 import { requireUser } from "@/lib/auth";
 import { analyzeWithState, loadContext } from "@/lib/comprehension";
 import { pool } from "@/lib/db";
+import { dueCardIds, newCardStatus } from "@/lib/due";
 import { ensureScenes } from "@/lib/scenes";
-import { DUE_CONDITION } from "@/lib/review";
 import { hasAiConnection } from "@/lib/oauth";
 import { attachTargets } from "@/lib/targets";
 import { videoUrl } from "@/lib/youtube";
@@ -70,11 +70,9 @@ export default async function DeckPage({ params, searchParams }) {
   // 物語の場面（絵を付けるまとまり）。初めて開いたときに作る
   const scenes = isStory ? ((await ensureScenes(user.id, deck.id)) ?? []) : [];
 
-  const { rows: dueRows } = await pool.query(
-    `SELECT COUNT(*)::int AS n FROM cards WHERE deck_id = $1 AND ${DUE_CONDITION}`,
-    [deckId]
-  );
-  const dueCount = dueRows[0].n;
+  // 今日の枚数（新しいカードは 1日の上限まで）
+  const dueCount = (await dueCardIds(user.id, deckId)).length;
+  const newStatus = await newCardStatus(user.id, deckId);
 
   // 解説が足りないカード（例文・豆知識、または和訳の対応部分がない）
   const missingAi = cards.filter(needsExplanation).length;
@@ -136,6 +134,12 @@ export default async function DeckPage({ params, searchParams }) {
       {deck.published_at && (
         <p className="note small">
           <span className="shared-badge">公開中</span> <Link href={`/shared/${deck.id}`}>みんなの単語帳</Link>に出ています
+        </p>
+      )}
+      {newStatus.limit !== null && newStatus.waiting > 0 && (
+        <p className="note small new-limit-note">
+          新しいカードは1日 {newStatus.limit} 枚まで出します（あと {newStatus.waiting} 枚は明日以降）。
+          <Link href="/settings">設定で変える</Link>
         </p>
       )}
       <p className="actions-row">

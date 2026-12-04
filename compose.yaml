@@ -13,6 +13,9 @@ services:
       APP_URL: ${APP_URL:-http://localhost:3000}
       # 管理者の画面（/admin）を見られる人の ID（.env.example を参照）。空なら、だれも見られない
       ADMIN_USERNAMES: ${ADMIN_USERNAMES:-}
+      # 毎日のお知らせ（Web プッシュ）の鍵（.env.example を参照）。空なら、お知らせは使えない
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
     volumes:
       - .:/app
       # node_modules と .next はコンテナ内のものを使う（Mac 側と混ざらないように）

@@ -6,7 +6,8 @@ import { videoUrl } from "@/lib/youtube";
 
 // アプリの中で YouTube の動画を再生する。再生している間を、リスニングの時間として記録する。
 // YouTube の IFrame Player API（API キー不要）を使う。
-// ref.playAt(秒) で、その場所から再生する
+// ref.playAt(秒) で、その場所から再生する。
+// stopAfter（秒）を渡すと、start からその秒数だけ流して止める（記憶テストの「聞き取り」で、その文の場面だけ流す）
 
 let apiPromise = null;
 function loadYouTubeApi() {
@@ -32,8 +33,14 @@ const PLAYING = 1;
 // 動画の持ち主が、ほかのサイトでの再生を止めている
 const EMBED_BLOCKED = new Set([101, 150]);
 
-const VideoPlayer = forwardRef(function VideoPlayer({ videoId, deckId, start = null, autoplay = false, onPlayingChange }, ref) {
+const VideoPlayer = forwardRef(function VideoPlayer(
+  { videoId, deckId, start = null, autoplay = false, onPlayingChange, stopAfter = null },
+  ref
+) {
   const holderRef = useRef(null);
+  const stopTimerRef = useRef(null);
+  const clipRef = useRef(null);
+  clipRef.current = stopAfter ? { from: start ?? 0, seconds: stopAfter } : null;
   const playerRef = useRef(null);
   const pendingSeekRef = useRef(null);
   const onPlayingRef = useRef(onPlayingChange);
@@ -75,6 +82,12 @@ const VideoPlayer = forwardRef(function VideoPlayer({ videoId, deckId, start = n
           },
           onStateChange: (e) => {
             const playing = e.data === PLAYING;
+            clearTimeout(stopTimerRef.current);
+            const clip = clipRef.current;
+            if (playing && clip) {
+              const left = clip.from + clip.seconds - (player.getCurrentTime?.() ?? clip.from);
+              stopTimerRef.current = setTimeout(() => player.pauseVideo?.(), Math.max(left, 0) * 1000);
+            }
             if (playing) clock.activity(Date.now());
             else clock.pause(Date.now());
             onPlayingRef.current?.(playing);
@@ -87,6 +100,7 @@ const VideoPlayer = forwardRef(function VideoPlayer({ videoId, deckId, start = n
     }, () => {});
     return () => {
       cancelled = true;
+      clearTimeout(stopTimerRef.current);
       clock.pause(Date.now());
       onPlayingRef.current?.(false);
       playerRef.current = null;

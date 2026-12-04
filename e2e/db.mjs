@@ -26,7 +26,7 @@ export async function closeDb() {
 
 const TABLES = [
   "review_logs", "card_targets", "cards", "deck_tags", "tags", "decks",
-  "known_words", "settings", "user_sessions", "users", "study_time", "story_scenes", "passkeys", "passkey_challenges", "guest_starts", "guest_daily", "signup_starts", "api_keys", "api_rate", "feature_requests", "card_ai_requests", "oauth_clients", "oauth_connections", "oauth_codes", "oauth_tokens", "transcript_ai_requests",
+  "known_words", "settings", "user_sessions", "users", "study_time", "story_scenes", "passkeys", "passkey_challenges", "guest_starts", "guest_daily", "signup_starts", "api_keys", "api_rate", "feature_requests", "card_ai_requests", "oauth_clients", "oauth_connections", "oauth_codes", "oauth_tokens", "transcript_ai_requests", "push_subscriptions",
 ];
 
 export async function resetDb() {

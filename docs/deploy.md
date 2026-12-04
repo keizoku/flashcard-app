@@ -47,6 +47,7 @@ docker run --rm -i postgres:17 psql "ここに Neon の接続の文字列" < fla
 | --- | --- |
 | `DATABASE_URL` | Neon の接続の文字列（`-pooler` の付いたもの） |
 | `APP_URL` | 公開した URL（例: `https://flashcard-app-xxxx.vercel.app`）。リダイレクト先と、ログインの Cookie を HTTPS だけにするのに使う。パスキーもこのドメインに結びつく（URL を変えると、登録したパスキーは使えなくなる）。入れ忘れても、Vercel が教える本番の URL（`VERCEL_PROJECT_PRODUCTION_URL`）を使う（`lib/appUrl.js`）。独自のドメインを使うときは、必ず入れる |
+| `VAPID_PUBLIC_KEY`・`VAPID_PRIVATE_KEY` | 毎日のお知らせ（Web プッシュ）の鍵。手元で `docker compose exec app npx web-push generate-vapid-keys` を実行して出た2つを入れる（秘密の鍵はだれにも見せない）。入れなければ、お知らせは使えない（設定の画面にそう出る）。お知らせは Vercel の Cron（`vercel.json`、毎日 10:00 UTC = 日本時間 19:00）が送る |
 | `ADMIN_USERNAMES` | **自分のログインの ID**。管理者の画面（`/admin`。ユーザーの数・使われ方の集計と、利用者一人ずつの動き）を見られる人。カンマ区切り。空なら、だれも見られない（[auth.md](auth.md#管理者libadminjs)） |
 
 メールは送らないので、SMTP の設定はいらない。前に入れていた `ALLOWED_EMAILS`・`ADMIN_EMAILS`・`SMTP_*`・`MAIL_FROM` は消してよい（使っていない）。

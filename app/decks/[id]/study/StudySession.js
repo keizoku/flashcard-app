@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import CardDetails from "@/app/components/CardDetails";
 import SpeakButton from "@/app/components/SpeakButton";
@@ -8,7 +8,9 @@ import { getSpeechSettings, speak, stopSpeaking, useSpeechSettings } from "@/app
 import { useVocabTimer } from "@/app/components/studyTimer";
 import { useSwipeKeys } from "@/app/components/useSwipeKeys";
 import VideoPlayer from "@/app/components/VideoPlayer";
-import { HighlightedMany } from "@/app/components/Highlighted";
+import { findSpans, HighlightedMany } from "@/app/components/Highlighted";
+import { setStudyMode, useStudyMode } from "@/app/components/studyMode";
+import { blankHint, clipSeconds, clozeParts, STUDY_MODES } from "@/lib/studyModes";
 import { trackSave, useWaitForSavesOnLeave } from "@/app/components/pendingSaves";
 import { displayTarget } from "@/lib/format";
 import { formatTime, videoUrl } from "@/lib/youtube";
@@ -17,7 +19,8 @@ import { recordReview, undoReview } from "./actions";
 // 1枚ずつカードを出して、「覚えている / 覚えていない」を記録する。
 // 「覚えていない」カードは、この回の最後にもう一度出す。
 // 表の面で ← を押すと、前のカードに戻る（そのカードへの答えは取り消して、答え直せる）
-export default function StudySession({ deckId, cards, studyAll }) {
+// deckId が null のとき（苦手なカードの復習など、単語帳をまたぐとき）は、終わったら backHref に戻る
+export default function StudySession({ deckId, cards, studyAll, backHref = null, backLabel = "単語帳に戻る" }) {
   const [queue, setQueue] = useState(cards);
   const [revealed, setRevealed] = useState(false);
   const [counts, setCounts] = useState({ remembered: 0, forgot: 0 });
@@ -32,14 +35,21 @@ export default function StudySession({ deckId, cards, studyAll }) {
 
   const card = queue[0];
   const speech = useSpeechSettings();
+  // 出し方（ふつう・穴埋め・聞き取り）。穴埋めは覚えたい語のあるカード、聞き取りは全部のカードで使える
+  const mode = useStudyMode();
+  const cardMode = mode === "cloze" && !(card?.targets?.length > 0) ? "normal" : mode;
+  const listenVideo = cardMode === "listen" && Boolean(card?.video_id);
+  const listenPlayerRef = useRef(null);
   // 答えの保存が終わる前にリンクで移ったら、保存が終わってから移る（移った先で、今日の枚数が減っているように）
   useWaitForSavesOnLeave();
 
   // 「カードが出たら自動で読み上げる」設定なら、表の面（答えを考える面）を出したときに読み上げる
+  // 穴埋めでは読み上げない（答えが分かってしまう）。聞き取りでは、動画がなければ必ず読み上げる（動画があれば動画の音）
   useEffect(() => {
-    if (card && getSpeechSettings().autoReadFront) speak(card.front);
+    if (!card) return;
+    if (cardMode === "listen" ? !listenVideo : cardMode === "normal" && getSpeechSettings().autoReadFront) speak(card.front);
     return () => stopSpeaking();
-  }, [shown, card?.id, speech.autoReadFront]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [shown, card?.id, speech.autoReadFront, cardMode]); // eslint-disable-line react-hooks/exhaustive-deps
   // めくったら（→ = わかった）読み上げを止める。答えの面では、自動では読み上げない（↑ で読み上げられる）
   useEffect(() => {
     if (revealed) stopSpeaking();
@@ -101,9 +111,11 @@ export default function StudySession({ deckId, cards, studyAll }) {
       if (e.target instanceof HTMLElement && e.target.closest("input, textarea")) return;
       if (e.repeat) return; // キーの押しっぱなしで、めくって次へ進んでしまわないように
       if (e.key === "ArrowUp" && card) {
-        // ↑ で読み上げ（Shift+↑ でゆっくり）。ページのスクロールはしない
+        // ↑ で読み上げ（Shift+↑ でゆっくり）。ページのスクロールはしない。
+        // 穴埋めの表の面では読み上げない。聞き取りで動画があれば、動画の場面をもう一度流す
         e.preventDefault();
-        speak(card.front, e.shiftKey ? { rate: 0.7 } : {});
+        if (listenVideo) listenPlayerRef.current?.playAt(card.start_seconds ?? 0);
+        else if (!(cardMode === "cloze" && !revealed)) speak(card.front, e.shiftKey ? { rate: 0.7 } : {});
         return;
       }
       if (!revealed && e.key === "ArrowLeft") {
@@ -120,7 +132,7 @@ export default function StudySession({ deckId, cards, studyAll }) {
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [revealed, answer, goBack, card]);
+  }, [revealed, answer, goBack, card, cardMode, listenVideo]);
 
   if (done) {
     return (
@@ -130,16 +142,16 @@ export default function StudySession({ deckId, cards, studyAll }) {
           {total} 枚を学習しました（覚えている {counts.remembered} 回 / 覚えていない {counts.forgot} 回）。
         </p>
         <p className="note small">
-          覚えていたカードは、だんだん間隔をあけて出てきます（1日後 → 3日後 → 1週間後 …）。
+          覚えていたカードは、だんだん間隔をあけて出てきます（決め方は設定で変えられます）。
         </p>
         <div className="form-buttons">
           <button type="button" className="secondary-button" onClick={goBack}>
             ← 最後のカードに戻る
           </button>
-          <Link href={`/decks/${deckId}`} className="button-link">
-            単語帳に戻る
+          <Link href={backHref ?? `/decks/${deckId}`} className="button-link">
+            {backLabel}
           </Link>
-          {!studyAll && (
+          {!studyAll && deckId && (
             <Link href={`/decks/${deckId}/study?all=1`} className="button-link">
               全カードをもう一度
             </Link>
@@ -158,6 +170,16 @@ export default function StudySession({ deckId, cards, studyAll }) {
         <span>
           覚えている {counts.remembered} / 覚えていない {counts.forgot}
         </span>
+        <label className="study-mode">
+          出し方
+          <select value={mode} onChange={(e) => setStudyMode(e.target.value)}>
+            {STUDY_MODES.map((m) => (
+              <option key={m.key} value={m.key}>
+                {m.label}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
       <div className="study-bar" aria-hidden="true">
         <div style={{ width: `${((total - firstTimeLeft) / total) * 100}%` }} />
@@ -165,13 +187,51 @@ export default function StudySession({ deckId, cards, studyAll }) {
 
       <section className="study-card" aria-live="polite">
         {card.retry && <span className="tag">もう一度</span>}
-        <p className="study-front">
-          <HighlightedMany text={card.front} forms={(card.targets ?? []).map((t) => t.form)} />
-        </p>
-        <div className="speak-row">
-          <SpeakButton text={card.front} label="読み上げる（↑）" shortcut="↑" />
-          <SpeakButton text={card.front} slow label="ゆっくり読み上げる（Shift+↑）" shortcut="Shift+↑" />
-        </div>
+        {listenVideo && (
+          <div className="listen-video">
+            <VideoPlayer
+              key={`${card.id}-${shown}`}
+              ref={listenPlayerRef}
+              videoId={card.video_id}
+              deckId={deckId ?? card.deck_id}
+              start={card.start_seconds}
+              stopAfter={clipSeconds(card.front)}
+              autoplay
+              onPlayingChange={setVideoPlaying}
+            />
+            <button type="button" className="link-button" onClick={() => listenPlayerRef.current?.playAt(card.start_seconds ?? 0)}>
+              ▶ もう一度聞く（↑）
+            </button>
+          </div>
+        )}
+        {!revealed && cardMode === "listen" ? (
+          <p className="study-front listen-prompt">聞いて、意味を思い出しましょう</p>
+        ) : !revealed && cardMode === "cloze" ? (
+          <>
+            <p className="study-front cloze">
+              {clozeParts(card.front, findSpans(card.front, card.targets.map((t) => t.form), true)).map((p, i) =>
+                p.blank ? (
+                  <span key={i} className="cloze-blank" aria-label="空欄">
+                    {blankHint(p.blank)}
+                  </span>
+                ) : (
+                  p.text
+                )
+              )}
+            </p>
+            {card.ai_translation && <p className="cloze-hint">{card.ai_translation}</p>}
+          </>
+        ) : (
+          <p className="study-front">
+            <HighlightedMany text={card.front} forms={(card.targets ?? []).map((t) => t.form)} />
+          </p>
+        )}
+        {!(cardMode === "cloze" && !revealed) && !listenVideo && (
+          <div className="speak-row">
+            <SpeakButton text={card.front} label="読み上げる（↑）" shortcut="↑" />
+            <SpeakButton text={card.front} slow label="ゆっくり読み上げる（Shift+↑）" shortcut="Shift+↑" />
+          </div>
+        )}
 
         {revealed ? (
           <div className="study-back">
@@ -180,7 +240,7 @@ export default function StudySession({ deckId, cards, studyAll }) {
               )}
             {card.back && <p className="card-note">{card.back}</p>}
             <CardDetails card={card} />
-            {card.video_id && (
+            {card.video_id && !listenVideo && (
               <p className="card-actions">
                 <button
                   type="button"
@@ -195,11 +255,11 @@ export default function StudySession({ deckId, cards, studyAll }) {
                 </a>
               </p>
             )}
-            {card.video_id && videoCardId === card.id && (
+            {card.video_id && !listenVideo && videoCardId === card.id && (
               <VideoPlayer
                 key={card.id}
                 videoId={card.video_id}
-                deckId={deckId}
+                deckId={deckId ?? card.deck_id}
                 start={card.start_seconds}
                 autoplay
                 onPlayingChange={setVideoPlaying}

@@ -4,8 +4,11 @@ import { getComprehensionByDeck } from "@/lib/comprehension";
 import { pool } from "@/lib/db";
 import { displayTarget } from "@/lib/format";
 import { STATUS_SQL, STATUSES } from "@/lib/review";
+import { learnedByMonth, nextBandProgress } from "@/lib/growth";
+import { getSettings } from "@/lib/settings";
 import { formatDuration, STUDY_KINDS } from "@/lib/studyClock";
 import { getStudyTimeStats, MAX_MANUAL_MINUTES } from "@/lib/studyTime";
+import GrowthSection from "./GrowthSection";
 import { ManualTimeForm, ManualTimeList } from "./StudyTimeForms";
 
 export const dynamic = "force-dynamic";
@@ -52,6 +55,10 @@ export default async function StatsPage() {
     (acc, d) => ({ remembered: acc.remembered + d.remembered, forgot: acc.forgot + d.forgot }),
     { remembered: 0, forgot: 0 }
   );
+
+  // 覚えた語の伸び（月ごと）と、1つ上のレベルの段の進み具合
+  const months = await learnedByMonth(user.id);
+  const band = await nextBandProgress(user.id, await getSettings(user.id));
 
   // 苦手な語（「覚えていない」を押した回数が多い順）
   const { rows: hard } = await pool.query(
@@ -156,8 +163,17 @@ export default async function StatsPage() {
             <DailyChart days={dayRows} />
           </section>
 
+          <GrowthSection months={months} band={band} />
+
           <section aria-labelledby="hard">
             <h2 id="hard">苦手な語</h2>
+            {hard.length > 0 && (
+              <p className="actions-row">
+                <Link href="/study/weak" className="button-link study-link">
+                  苦手なカードを学習する
+                </Link>
+              </p>
+            )}
             {hard.length === 0 ? (
               <p className="note small">まだありません。学習で「覚えていない」を押した語が、多い順に並びます。</p>
             ) : (

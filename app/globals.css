@@ -1160,3 +1160,29 @@ body.saving-wait, body.saving-wait * { cursor: progress !important; }
 
 /* 物語の作り方（覚えた単語から / キーワードから） */
 .story-modes { margin: 12px 0 16px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
+
+/* 一覧の上の「続けた日数」と「今日の分」 */
+.today-progress {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px;
+  background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+  padding: 10px 16px; margin: 8px 0 16px;
+}
+.today-progress .streak { margin: 0; }
+.today-progress .streak strong { font-size: 1.2rem; }
+.today-goal { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 200px; font-size: 0.95rem; }
+.goal-bar { flex: 1; height: 8px; border-radius: 4px; background: var(--border); overflow: hidden; min-width: 80px; }
+.goal-bar span { display: block; height: 100%; background: #1baf7a; border-radius: 4px; }
+.growth-chart { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+.band-title { margin-top: 16px; }
+.band-bar { display: block; max-width: 480px; }
+
+/* 記憶テストの出し方（ふつう・穴埋め・聞き取り） */
+.study-mode { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; color: var(--muted); }
+.study-mode select { font: inherit; padding: 2px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); }
+.cloze-blank { display: inline-block; min-width: 3em; padding: 0 4px; border-bottom: 2px solid var(--text); color: var(--muted); letter-spacing: 0.1em; }
+.cloze-hint { color: var(--muted); margin: 4px 0 8px; }
+.listen-prompt { color: var(--muted); }
+.listen-video { margin-bottom: 12px; }
+.sort-links { margin: 8px 0 12px; font-size: 0.9rem; }
+.shared-fit { display: block; }
+fieldset.field { border: 0; padding: 0; margin: 0; min-width: 0; }

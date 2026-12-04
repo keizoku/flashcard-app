@@ -67,6 +67,9 @@ PowerShell から実行するなら、次のとおりです。
 メールアドレスはいりません（アプリは個人情報を持ちません）。
 管理者の画面（`/admin`。ユーザーの数・使われ方の集計）を見たいときは、`.env.example` を `.env` にコピーし、
 `ADMIN_USERNAMES` に自分の ID を書いて、`docker compose up -d` を実行します。
+毎日のお知らせ（設定の画面）を試したいときは、同じ `.env` に `VAPID_PUBLIC_KEY`・`VAPID_PRIVATE_KEY` を入れます
+（作り方は `.env.example` に書いてあります。入れなくても、ほかの機能は使えます）。
+`setup.sh` / `setup.ps1` は、この2つを入れません（なくても動くため）。
 
 ## 4. ふだんの使い方
 

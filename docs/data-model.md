@@ -11,7 +11,8 @@ erDiagram
   users ||--o{ passkeys : "パスキー"
   users |o--o{ passkey_challenges : "登録の合言葉"
   users ||--o{ decks : "持つ"
-  users ||--o| settings : "レベル設定"
+  users ||--o| settings : "学習の設定"
+  users ||--o{ push_subscriptions : "お知らせの送り先"
   users ||--o{ known_words : "知ってる"
   decks ||--o{ cards : ""
   decks ||--o{ deck_tags : ""
@@ -89,6 +90,9 @@ erDiagram
 | 031_card_ai_requests.sql | カードの解説を AI のアプリに頼んだ記録（card_ai_requests。試作） |
 | 032_oauth.sql | API の鍵なしで Claude とつなぐ（oauth_clients・oauth_connections・oauth_codes・oauth_tokens）。コードとトークンは sha256 だけを保存 |
 | 033_transcript_ai_requests.sql | 字幕の整えを AI のアプリに頼んだ記録（transcript_ai_requests。試作） |
+| 034_new_per_day.sql | 新しいカードの1日の上限（settings.new_per_day。初めは20） |
+| 035_fsrs.sql | 復習の間隔をカードごとに決める値（cards.fsrs_*、review_logs.prev_stability・prev_difficulty、settings.scheduler） |
+| 036_push_subscriptions.sql | 毎日のお知らせの送り先（push_subscriptions） |
 
 決まり:
 - 当てたファイルは書き換えない。直すときは次の番号のファイルを足す

@@ -167,6 +167,15 @@ sequenceDiagram
 | `tagCandidates.js` | 単語帳の一覧で、さらに絞り込めるタグの候補（件数の多い順、同じ件数なら文字コード順）。画面の部品から使う | |
 | `story.js` / `storyPrompt.js` | 物語のプロンプト、答えから単語帳を作る | ○ |
 | `keywordStory.js` | キーワードから作る物語: 1つ上の段と、候補の語を選ぶ | ○ |
+| `due.js` | 今日出すカード（新しいカードの1日の上限） | ○ |
+| `streak.js` | 続けた日数と、今日答えた数 | ○ |
+| `weakCards.js` | 苦手なカード（単語帳をまたぐ） | ○ |
+| `growth.js` | 覚えた語の伸び（月ごと）と、次のレベルまで | ○ |
+| `exportCards.js` | カードの書き出し（CSV・Anki） | ○ |
+| `studyModes.js` | 記憶テストの出し方（穴埋め・聞き取り）の計算 | ○ |
+| `fsrs.js` | 復習の間隔をカードごとに決める計算（FSRS） | ○ |
+| `sharedFit.js` | みんなの単語帳のレベルに合う順 | ○ |
+| `push.js` | 毎日のお知らせ（Web プッシュ） | ○ |
 | `youtube.js` / `videoTitle.js` / `format.js` / `levels.js` | 小さな道具 | |
 
 `import "server-only"` が付いたファイルは、ブラウザ側に入らない（Next.js がビルド時に止める）。

@@ -10,14 +10,19 @@ import { listApiKeys, MAX_API_KEY_NAME_LENGTH, MAX_API_KEYS } from "@/lib/apiKey
 import { appOrigin, isHttpsApp } from "@/lib/appUrl";
 import { requireUser } from "@/lib/auth";
 import { pool } from "@/lib/db";
+import { getNewPerDay, NEW_PER_DAY_CHOICES } from "@/lib/due";
 import { GUEST_LIMITS, guestHoursLeft } from "@/lib/guest";
 import { listConnections } from "@/lib/oauth";
 import { getOnboarding } from "@/lib/onboarding";
 import { listPasskeys, MAX_PASSKEY_NAME_LENGTH } from "@/lib/passkeys";
-import { getSettings } from "@/lib/settings";
+import { pushPublicKey } from "@/lib/push";
+import { getScheduler, getSettings } from "@/lib/settings";
 import { getDisplayName, MAX_DISPLAY_NAME_LENGTH } from "@/lib/sharing";
 import { totalLemmas } from "@/lib/vocab";
 import KnownWords from "./KnownWords";
+import NewPerDayForm from "./NewPerDayForm";
+import PushSettings from "./PushSettings";
+import SchedulerForm from "./SchedulerForm";
 import SpeechSettings from "./SpeechSettings";
 import SettingsForm from "./SettingsForm";
 
@@ -81,10 +86,39 @@ async function Learning({ userId }) {
       <p className="note small">
         このほかに、「知ってる」を押した単語と、学習で「覚えた」（3回続けて「覚えている」）単語も「知っている」として扱います。カードにして学習中の単語を含む文は、覚えるまで新しい候補に出しません。
       </p>
+      <h3>新しいカードの枚数</h3>
+      <NewPerDayForm value={await getNewPerDay(userId)} choices={NEW_PER_DAY_CHOICES} />
+      <h3>復習の間隔</h3>
+      <SchedulerForm value={await getScheduler(userId)} />
       <h3>読み上げ</h3>
       <SpeechSettings />
+      <h3>ホーム画面に追加・毎日のお知らせ</h3>
+      <p className="note small">
+        ホーム画面に追加すると、アプリのように開けます（iPhone は Safari の共有ボタン → 「ホーム画面に追加」、Android・パソコンの Chrome はメニュー → 「ホーム画面に追加」「インストール」）。
+        お知らせを受け取ると、夕方（19時ごろ）に、その日のカードが残っていれば「今日のカードが N 枚あります」と1日1回届きます。
+      </p>
+      {pushPublicKey() ? (
+        <PushSettings publicKey={pushPublicKey()} />
+      ) : (
+        <p className="note small">このサーバーでは、お知らせを使えません（お知らせの鍵が設定されていません）。</p>
+      )}
       <h3>「知ってる」にした単語（{known.length} 語）</h3>
       <KnownWords words={known.map((r) => r.word)} />
+      <h3>カードの書き出し</h3>
+      <p className="note small">
+        自分のカードを、いつでもファイルで持ち出せます（すべての単語帳。学習の状態も入ります）。
+      </p>
+      <p className="actions-row">
+        <a href="/api/export?format=csv" className="button-link" download>
+          CSV（表計算ソフト用）
+        </a>
+        <a href="/api/export?format=anki" className="button-link" download>
+          Anki 用のテキスト
+        </a>
+      </p>
+      <p className="note small">
+        Anki では「ファイル → 読み込む」で選びます。表に例文、裏に和訳と語の意味が入り、単語帳の名前がタグになります。
+      </p>
       <p className="note small">
         単語の頻出度は <a href="https://github.com/rspeer/wordfreq">wordfreq</a>（CC BY-SA 4.0）のデータを使っています（原形で約{" "}
         {totalLemmas().toLocaleString()} 語）。

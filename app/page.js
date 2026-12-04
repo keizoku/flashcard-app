@@ -3,10 +3,13 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { getComprehensionByDeck } from "@/lib/comprehension";
 import { pool } from "@/lib/db";
+import { dueCountSql, getNewPerDay } from "@/lib/due";
 import { getOnboarding } from "@/lib/onboarding";
+import { getStreak } from "@/lib/streak";
 import { needsTermsAgreement } from "@/lib/terms";
 import DeckList from "./DeckList";
 import Onboarding from "./Onboarding";
+import TodayProgress from "./TodayProgress";
 import Landing from "./landing/Landing";
 
 // リクエストのたびに DB から読み直す
@@ -26,7 +29,7 @@ export default async function Home({ searchParams }) {
   const { rows: decks } = await pool.query(
     `
     SELECT d.id, d.name, d.kind, COUNT(c.id)::int AS card_count,
-           COUNT(c.id) FILTER (WHERE c.review_due_at IS NULL OR c.review_due_at <= now())::int AS due_count,
+           ${dueCountSql("d", "c", "$2::int")} AS due_count,
            COALESCE((SELECT array_agg(t.name ORDER BY t.name)
                      FROM deck_tags dt JOIN tags t ON t.id = dt.tag_id
                      WHERE dt.deck_id = d.id), '{}') AS tags
@@ -35,7 +38,7 @@ export default async function Home({ searchParams }) {
     WHERE d.user_id = $1
     GROUP BY d.id
     ORDER BY d.id`,
-    [user.id]
+    [user.id, await getNewPerDay(user.id)]
   );
 
   // 新しく登録した人への案内（4つとも終わるか、閉じたら出さない）
@@ -47,6 +50,9 @@ export default async function Home({ searchParams }) {
     const c = comprehension.get(d.id);
     return { ...d, comprehension: c ? { percent: c.percent, understood: c.understood, total: c.total } : null };
   });
+
+  const streak = await getStreak(user.id);
+  const dueTotal = decks.reduce((n, d) => n + d.due_count, 0);
 
   return (
     <main>
@@ -67,6 +73,7 @@ export default async function Home({ searchParams }) {
           </Link>
         </div>
       </div>
+      {decks.length > 0 && <TodayProgress streak={streak} dueTotal={dueTotal} />}
       {decks.length === 0 ? (
         <div className="empty-state">
           <p>まだ単語帳がありません。</p>

@@ -54,3 +54,10 @@ test("MW-09 機能の要望（/requests）は、ログインしていなくて�
   expect(middleware(req("/requestsx")).headers.get("location")).toContain("/login?next=");
   expect(middleware(req("/admin/requests")).headers.get("location")).toContain("/login?next=");
 });
+
+test("MW-10 ホーム画面に追加（PWA）で読むファイル（manifest・サービスワーカー・アイコン）は、ログインしていなくても通す", () => {
+  for (const p of ["/manifest.webmanifest", "/sw.js", "/pwa-icon/192"]) {
+    expect(middleware(req(p)).headers.get("location")).toBeNull();
+  }
+  expect(middleware(req("/sw.jsx")).headers.get("location")).toContain("/login?next=");
+});

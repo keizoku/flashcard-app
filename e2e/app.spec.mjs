@@ -1489,3 +1489,127 @@ test("UI-33 Claude とつなぐ（OAuth・試作）: 許可の画面を開く �
   await expect(page.getByRole("heading", { name: "つなげませんでした" })).toBeVisible();
   await shot(page, testInfo, "4. 戻る先が正しくないときは、アプリに戻らず、つながない");
 });
+
+test("UI-39 新しいカードは1日20枚まで出し、一覧に続けた日数と今日の分が出る。設定で枚数を変えられる", async ({ page, context }, testInfo) => {
+  const deck = await createDeck(me.id, { name: "Big deck" });
+  for (let i = 0; i < 25; i++) await createCard(deck, { front: `Sentence number ${i}.`, word: "sentence" });
+  await loginAs(context, me);
+  await page.goto("/");
+  await expect(page.getByText("今日から続けてみましょう")).toBeVisible();
+  await expect(page.getByText("今日の分 0 / 20 枚")).toBeVisible();
+  await page.getByRole("link", { name: "Big deck" }).click();
+  await expect(page.getByText("新しいカードは1日 20 枚まで出します（あと 5 枚は明日以降）")).toBeVisible();
+  await expect(page.getByRole("link", { name: "学習する（今日 20 枚）" })).toBeVisible();
+  await shot(page, testInfo, "1. 25枚あっても、今日の新しいカードは20枚。あと5枚は明日以降");
+
+  await page.getByRole("link", { name: "学習する（今日 20 枚）" }).click();
+  await page.getByRole("button", { name: /答えを見る/ }).click();
+  await page.getByRole("button", { name: /覚えている/ }).click();
+  await expect(page.getByText("残り 19 枚")).toBeVisible();
+  await page.goto("/");
+  await expect(page.getByText("1日 続けています")).toBeVisible();
+  await expect(page.getByText("今日の分 1 / 20 枚")).toBeVisible();
+  await shot(page, testInfo, "2. 1枚答えると、続けた日数が1日になり、今日の分が 1 / 20 枚に");
+
+  await page.goto("/settings");
+  await page.getByLabel("1日に新しく出すカード（単語帳ごと）").selectOption("5");
+  await page.getByRole("button", { name: "枚数を保存" }).click();
+  await expect(page.getByText("保存しました")).toBeVisible();
+  await shot(page, testInfo, "3. 設定で、1日の新しいカードを5枚にした");
+  await page.goto("/");
+  await expect(page.getByText("今日の分 1 / 5 枚")).toBeVisible();
+});
+
+test("UI-40 出し方を「穴埋め」にすると覚えたい語が空欄になり、「聞き取り」にすると例文を隠す。答えを見ると例文が出る", async ({ page, context }, testInfo) => {
+  const deck = await createDeck(me.id, { name: "Modes" });
+  const card = await createCard(deck, { front: "I was skeptical about the plan.", word: "skeptical" });
+  await db().query("UPDATE cards SET ai_translation = '私はその計画に懐疑的だった。' WHERE id = $1", [card]);
+  await loginAs(context, me);
+  await page.goto(`/decks/${deck}/study`);
+  await page.getByLabel("出し方").selectOption("cloze");
+  await expect(page.locator(".study-front")).toHaveText("I was s________ about the plan.");
+  await expect(page.getByText("私はその計画に懐疑的だった。")).toBeVisible();
+  await expect(page.getByRole("button", { name: /読み上げる/ })).toHaveCount(0);
+  await shot(page, testInfo, "1. 穴埋め: 覚えたい語が空欄（1文字目と長さのめやす）で、和訳が手がかりに出る");
+  await page.getByRole("button", { name: /答えを見る/ }).click();
+  await expect(page.locator(".study-front mark")).toHaveText("skeptical");
+  await shot(page, testInfo, "2. 答えを見ると、例文がそのまま出る");
+
+  await page.reload();
+  await expect(page.getByLabel("出し方")).toHaveValue("cloze"); // ブラウザに覚えている
+  await page.getByLabel("出し方").selectOption("listen");
+  await expect(page.getByText("聞いて、意味を思い出しましょう")).toBeVisible();
+  await expect(page.getByText("I was skeptical about the plan.")).toHaveCount(0);
+  await shot(page, testInfo, "3. 聞き取り: 例文を隠して、音（動画がなければ読み上げ）で聞く");
+  await page.getByRole("button", { name: /答えを見る/ }).click();
+  await expect(page.locator(".study-front")).toContainText("I was skeptical about the plan.");
+  await page.getByLabel("出し方").selectOption("normal");
+});
+
+test("UI-41 統計に覚えた語の伸びが出て、苦手なカードだけを学習できる", async ({ page, context }, testInfo) => {
+  const deck = await createDeck(me.id, { name: "Hard" });
+  await createCard(deck, { front: "A tricky sentence.", word: "tricky", review: { box: 0, count: 3, lapses: 3 } });
+  await createCard(deck, { front: "An easy sentence.", word: "easy", review: { box: 2, count: 2, lapses: 0 } });
+  await loginAs(context, me);
+  await page.goto("/stats");
+  await expect(page.getByRole("heading", { name: "覚えた語の伸び" })).toBeVisible();
+  await expect(page.getByText("次のレベルまで")).toBeVisible();
+  await page.getByRole("heading", { name: "苦手な語" }).scrollIntoViewIfNeeded();
+  await shot(page, testInfo, "1. 統計: 月ごとに覚えたカードと、次のレベルまでの進み具合");
+  await page.getByRole("link", { name: "苦手なカードを学習する" }).click();
+  await expect(page.locator(".study-front")).toContainText("A tricky sentence.");
+  await expect(page.getByText("残り 1 枚")).toBeVisible();
+  await shot(page, testInfo, "2. 苦手なカード（覚えていないを押したカード）だけが出る");
+  await page.getByRole("button", { name: /答えを見る/ }).click();
+  await page.getByRole("button", { name: /覚えている/ }).click();
+  await page.getByRole("link", { name: "統計に戻る" }).click();
+  await expect(page).toHaveURL(/\/stats$/);
+});
+
+test("UI-42 設定から、カードを CSV と Anki 用に書き出せる。復習の間隔の決め方とお知らせの案内が出る", async ({ page, context }, testInfo) => {
+  const deck = await createDeck(me.id, { name: "Export me" });
+  await createCard(deck, { front: "Please export this sentence.", word: "export" });
+  await createCard(await createDeck(other.id, { name: "Not mine" }), { front: "Secret sentence." });
+  await loginAs(context, me);
+  await page.goto("/settings");
+  await expect(page.getByRole("heading", { name: "復習の間隔" })).toBeVisible();
+  await expect(page.getByLabel(/決まった間隔/)).toBeChecked();
+  await page.getByLabel(/カードごとに合わせる/).check();
+  await page.getByRole("button", { name: "決め方を保存" }).click();
+  await expect(page.getByText("保存しました")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "ホーム画面に追加・毎日のお知らせ" })).toBeVisible();
+  await page.getByRole("heading", { name: "カードの書き出し" }).scrollIntoViewIfNeeded();
+  await shot(page, testInfo, "1. 設定: 復習の間隔・お知らせ・カードの書き出し");
+
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "CSV（表計算ソフト用）" }).click()]);
+  expect(download.suggestedFilename()).toMatch(/^flashcards-\d{4}-\d{2}-\d{2}\.csv$/);
+  const csv = await (await import("node:fs/promises")).readFile(await download.path(), "utf8");
+  expect(csv).toContain("Please export this sentence.");
+  expect(csv).not.toContain("Secret sentence.");
+  const anki = await page.request.get("/api/export?format=anki");
+  expect(await anki.text()).toContain("<b>export</b>");
+
+  // ホーム画面に追加（PWA）の情報は、ログインしていなくても読める
+  const manifest = await page.request.get("/manifest.webmanifest");
+  expect((await manifest.json()).name).toBe("イマージョン単語帳");
+  expect((await page.request.get("/pwa-icon/192")).headers()["content-type"]).toBe("image/png");
+});
+
+test("UI-43 みんなの単語帳を「レベルに合う順」と「新しい順」で並べ替えられる", async ({ page, context }, testInfo) => {
+  const easy = await createDeck(other.id, { name: "Easy video", transcript: "0:00 I like this song.\n0:03 We go home now." });
+  const fit = await createDeck(other.id, { name: "Fit video", transcript: "0:00 I was skeptical about it.\n0:03 She felt very melancholy today." });
+  await db().query("UPDATE decks SET published_at = now() - interval '1 day' WHERE id = $1", [fit]);
+  await db().query("UPDATE decks SET published_at = now() WHERE id = $1", [easy]);
+  await createCard(easy, { front: "I like this song." });
+  await createCard(fit, { front: "I was skeptical about it." });
+  await db().query("UPDATE users SET display_name = 'Other' WHERE id = $1", [other.id]);
+  await loginAs(context, me);
+  await page.goto("/shared");
+  const names = () => page.locator(".shared-decks .deck-name").allTextContents();
+  expect(await names()).toEqual(["Fit video", "Easy video"]);
+  await expect(page.getByText("知らない語が1つの文 100%")).toBeVisible();
+  await shot(page, testInfo, "1. レベルに合う順: 知らない語が1つの文が多い単語帳が上");
+  await page.getByRole("link", { name: "新しい順" }).click();
+  await expect(page).toHaveURL(/sort=new/);
+  expect(await names()).toEqual(["Easy video", "Fit video"]);
+});

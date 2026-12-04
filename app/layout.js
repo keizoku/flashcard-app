@@ -11,6 +11,9 @@ export const metadata = {
   // 画面ごとの題名のあとに、アプリの名前を付ける（「設定 | イマージョン単語帳」）
   title: { default: APP_NAME, template: `%s | ${APP_NAME}` },
   description: "イマージョン学習のための単語帳。YouTube の字幕から、ちょうどいい1語を拾って覚えるアプリ",
+  // ホーム画面に追加したとき（iPhone）のアイコンと、アプリのように開く設定
+  icons: { apple: "/pwa-icon/180" },
+  appleWebApp: { capable: true, title: "単語帳", statusBarStyle: "default" },
 };
 
 export default async function RootLayout({ children }) {

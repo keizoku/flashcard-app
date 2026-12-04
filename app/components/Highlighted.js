@@ -36,7 +36,7 @@ export function HighlightedParts({ text, parts }) {
   return <Spans text={text} spans={findSpans(text, parts, false)} />;
 }
 
-function findSpans(text, needles, wordBoundary) {
+export function findSpans(text, needles, wordBoundary) {
   const spans = [];
   for (const n of needles ?? []) {
     if (!n) continue;

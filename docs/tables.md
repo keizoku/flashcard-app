@@ -24,7 +24,7 @@ PostgreSQL 17。全テーブルの全列を書く。テーブル同士の関係�
 | [review_logs](#review_logs) | 「覚えている / 覚えていない」の記録 | 008 |
 | [tags](#tags) | タグ | 010 |
 | [deck_tags](#deck_tags) | 単語帳とタグの対応 | 010 |
-| [settings](#settings) | レベル設定 | 002 |
+| [settings](#settings) | 学習の設定（レベル・新しいカードの枚数・復習の間隔） | 002（034・035 で列を追加） |
 | [known_words](#known_words) | 「知ってる」を押した語 | 002 |
 | [study_time](#study_time) | 勉強時間（単語・リスニング） | 017 |
 | [story_scenes](#story_scenes) | 物語の場面と、場面の絵 | 018 |
@@ -33,6 +33,7 @@ PostgreSQL 17。全テーブルの全列を書く。テーブル同士の関係�
 | [feature_requests](#feature_requests) | 機能の要望 | 030 |
 | [card_ai_requests](#card_ai_requests) | 「AI に頼む」カードの解説の依頼（試作） | 031 |
 | [transcript_ai_requests](#transcript_ai_requests) | 「AI に頼む」字幕の整えの依頼（試作） | 033 |
+| [push_subscriptions](#push_subscriptions) | 毎日のお知らせ（Web プッシュ）の送り先 | 036 |
 | [oauth_clients](#oauth_clients) | つなぎに来るアプリの情報の控え（OAuth） | 032 |
 | [oauth_connections](#oauth_connections) | 利用者が許可した接続（OAuth） | 032 |
 | [oauth_codes](#oauth_codes) | 許可のコード（OAuth） | 032 |
@@ -204,6 +205,8 @@ PostgreSQL 17。全テーブルの全列を書く。テーブル同士の関係�
 | review_count | integer | | 0 | 答えた回数 |
 | lapse_count | integer | | 0 | 「覚えていない」を押した回数 |
 | ai_translation_form | text | ○ | | 1つ目の覚えたい語に対応する、和訳の中の部分（`card_targets` のコピー） |
+| fsrs_stability | real | ○ | | FSRS の安定度（思い出せる確率が 90% に下がるまでの日数）。まだ答えていなければ NULL（[features.md](features.md#復習の間隔の決め方libfsrsjs)） |
+| fsrs_difficulty | real | ○ | | FSRS の難しさ（1〜10） |
 
 - 主キー: `id`
 - 外部キー: `deck_id` → `decks.id`（単語帳を消すと消える）
@@ -240,7 +243,9 @@ PostgreSQL 17。全テーブルの全列を書く。テーブル同士の関係�
 | reviewed_at | timestamptz | | now() | 答えた日時 |
 | prev_box | smallint | ○ | | 答える前の `cards.review_box`（取り消し用） |
 | prev_due_at | timestamptz | ○ | | 答える前の `cards.review_due_at`（取り消し用） |
-| prev_last_reviewed_at | timestamptz | ○ | | 答える前の `cards.last_reviewed_at`（取り消し用） |
+| prev_last_reviewed_at | timestamptz | ○ | | 答える前の `cards.last_reviewed_at`（取り消し用）。NULL = 初めて答えた（新しいカード。1日の上限の数に入る） |
+| prev_stability | real | ○ | | 答える前の `cards.fsrs_stability`（取り消し用） |
+| prev_difficulty | real | ○ | | 答える前の `cards.fsrs_difficulty`（取り消し用） |
 
 - 主キー: `id`
 - 外部キー: `card_id` → `cards.id`（カードを消すと NULL）、`deck_id` → `decks.id`（単語帳を消すと消える）
@@ -273,17 +278,19 @@ PostgreSQL 17。全テーブルの全列を書く。テーブル同士の関係�
 
 ## settings
 
-ユーザーごとのレベル設定。行がなければ英検2級（5,000語）とみなす。
+ユーザーごとの学習の設定。行がなければ英検2級（5,000語）・新しいカードは1日20枚・決まった間隔とみなす。
 
 | 列 | 型 | NULL | 初期値 | 説明 |
 | --- | --- | --- | --- | --- |
 | level_key | text | | | レベルの種類（`eiken-2` など） |
 | vocab_size | integer | | | 知っているとみなす語の数 |
 | user_id | integer | ○ | | ユーザー。NULL はユーザー管理を入れる前のデータ |
+| new_per_day | integer | ○ | 20 | 単語帳ごとに、1日に新しく出すカードの上限。NULL = 上限なし |
+| scheduler | text | | 'fixed' | 復習の間隔の決め方。`fixed`（決まった間隔）/ `fsrs`（カードごとに合わせる） |
 
 - 主キー: なし（`user_id` の一意インデックスで1人1行にする）
 - 外部キー: `user_id` → `users.id`（ユーザーを消すと消える）
-- チェック: `vocab_size` は 1 以上
+- チェック: `vocab_size` は 1 以上。`new_per_day` は NULL か 1〜1000。`scheduler` は `fixed` か `fsrs`
 - インデックス: `settings_user_id_idx`（一意、`user_id`）
 
 ## known_words
@@ -500,6 +507,25 @@ API の鍵ごとの、1分ごとの呼び出しの回数。使いすぎを止め
 - 外部キー: `connection_id` → `oauth_connections.id`（接続を消すと消える）
 - チェック: `kind` は `access` / `refresh`
 - インデックス: `oauth_tokens_connection_idx`（`connection_id`）
+
+## push_subscriptions
+
+毎日のお知らせ（Web プッシュ）の送り先。端末（ブラウザ）ごとに1行（[features.md](features.md#20-ホーム画面に追加と毎日のお知らせ)）。
+
+| 列 | 型 | NULL | 初期値 | 説明 |
+| --- | --- | --- | --- | --- |
+| id | integer | | 連番 | 主キー |
+| user_id | integer | | | ユーザー |
+| endpoint | text | | | ブラウザの会社のプッシュの窓口の URL（端末ごとに違う） |
+| p256dh | text | | | お知らせの中身を暗号にする鍵（ブラウザが作る） |
+| auth | text | | | 同上 |
+| created_at | timestamptz | | now() | 登録した日時 |
+| last_sent_on | date | ○ | | 最後にお知らせを送った日（日本時間、朝4時区切り）。1日1回までにする |
+
+- 主キー: `id`
+- 一意: `endpoint`
+- 外部キー: `user_id` → `users.id`（ユーザーを消すと消える）
+- インデックス: `push_subscriptions_user_id_idx`（`user_id`）
 
 ## schema_migrations
 
