@@ -676,6 +676,34 @@ test("UI-37 キーワードから物語を作る: いまのレベルと1つ上�
   await shot(page, testInfo, "3. 答えを貼ると物語の単語帳ができ、使った2語がカードになる");
 });
 
+
+test("UI-38 物語を作る画面: 名前の長い単語帳があっても、パソコンでもスマホでも、選ぶ欄・スライダー・入力欄が枠からはみ出さない", async ({ page, context }, testInfo) => {
+  await createDeck(me.id, {
+    name: "Grand Train Tour of Switzerland: The ride of a lifetime | Switzerland Tourism — a very long video title that goes on and on",
+  });
+  await loginAs(context, me);
+  const outside = () =>
+    page.evaluate(() => {
+      const bad = [];
+      for (const el of document.querySelectorAll(".add-form input, .add-form select, .add-form textarea")) {
+        if (!el.offsetParent) continue;
+        const box = el.closest(".add-form").getBoundingClientRect();
+        if (el.getBoundingClientRect().right > box.right + 0.5) bad.push(el.name || el.type);
+      }
+      if (document.documentElement.scrollWidth > window.innerWidth) bad.push("page");
+      return bad;
+    });
+  for (const [label, size] of [["パソコン", { width: 1100, height: 800 }], ["スマホ", { width: 390, height: 844 }]]) {
+    await page.setViewportSize(size);
+    await page.goto("/stories/new");
+    expect(await outside()).toEqual([]);
+    await shot(page, testInfo, `${label}: 覚えた単語から（長い単語帳の名前でもはみ出さない）`);
+    await page.getByLabel(/キーワードから/).check();
+    expect(await outside()).toEqual([]);
+  }
+  await page.setViewportSize({ width: 1100, height: 800 });
+});
+
 test("UI-18 物語のスライド: 1文ずつ大きく出し、使った単語を強調する。自動再生で読み上げて次へ進む。再生した時間はリスニングとして記録する", async ({ page, context }, testInfo) => {
   const sentences = [
     { text: "A fox walked into the quiet forest.", translation: "キツネが静かな森に歩いて入った。" },

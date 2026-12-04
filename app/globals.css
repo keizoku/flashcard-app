@@ -49,9 +49,13 @@ h1 { margin: 0 0 4px; font-size: 1.6rem; }
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: 10px;
+  /* 中の欄が長くても枠からはみ出さないように、列の幅を枠に合わせる */
+  grid-template-columns: minmax(0, 1fr);
   padding: 16px 20px;
   margin: 16px 0 24px;
 }
+.add-form > *, .add-form label, .add-form .field { min-width: 0; }
+.add-form input, .add-form select, .add-form textarea { max-width: 100%; min-width: 0; }
 .add-form label { display: grid; gap: 4px; font-size: 0.9rem; color: var(--muted); }
 .add-form input {
   font: inherit;
