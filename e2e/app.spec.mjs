@@ -1506,7 +1506,10 @@ test("UI-39 新しいカードは1日20枚まで出し、一覧に続けた日�
   await page.getByRole("button", { name: /答えを見る/ }).click();
   await page.getByRole("button", { name: /覚えている/ }).click();
   await expect(page.getByText("残り 19 枚")).toBeVisible();
-  await page.goto("/");
+  // アプリの中のリンクで戻る（答えの保存が終わってから移る。page.goto だと保存より先に読み込むことがある）
+  await page.getByRole("link", { name: "← Big deck" }).click();
+  await expect(page.getByRole("link", { name: "学習する（今日 19 枚）" })).toBeVisible();
+  await page.locator("header").getByRole("link", { name: "イマージョン単語帳" }).click();
   await expect(page.getByText("1日 続けています")).toBeVisible();
   await expect(page.getByText("今日の分 1 / 20 枚")).toBeVisible();
   await shot(page, testInfo, "2. 1枚答えると、続けた日数が1日になり、今日の分が 1 / 20 枚に");
@@ -1546,16 +1549,28 @@ test("UI-40 出し方を「穴埋め」にすると覚えたい語が空欄に�
   await page.getByLabel("出し方").selectOption("normal");
 });
 
-test("UI-41 統計に覚えた語の伸びが出て、苦手なカードだけを学習できる", async ({ page, context }, testInfo) => {
+test("UI-41 統計に覚えた語の伸び（累計と月ごと）が出て、苦手なカードだけを学習できる", async ({ page, context }, testInfo) => {
   const deck = await createDeck(me.id, { name: "Hard" });
   await createCard(deck, { front: "A tricky sentence.", word: "tricky", review: { box: 0, count: 3, lapses: 3 } });
   await createCard(deck, { front: "An easy sentence.", word: "easy", review: { box: 2, count: 2, lapses: 0 } });
+  // 2か月前に3枚、先月に2枚、今月に1枚覚えた → 累計は 3 → 5 → 6
+  for (const [ago, n] of [[2, 3], [1, 2], [0, 1]]) {
+    for (let i = 0; i < n; i++) {
+      await db().query(
+        "INSERT INTO review_logs (deck_id, remembered, prev_box, reviewed_at) VALUES ($1, true, 2, CASE WHEN $2::int = 0 THEN now() ELSE date_trunc('month', now()) - make_interval(months => $2::int) + interval '10 days' END)",
+        [deck, ago]
+      );
+    }
+  }
   await loginAs(context, me);
   await page.goto("/stats");
+  await expect(page.getByText("これまでに覚えたカード（3回続けて「覚えている」）: 6 枚・今月 1 枚")).toBeVisible();
   await expect(page.getByRole("heading", { name: "覚えた語の伸び" })).toBeVisible();
   await expect(page.getByText("次のレベルまで")).toBeVisible();
+  await expect(page.getByRole("img", { name: "月ごとの、覚えたカードの累計" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "月ごとに覚えたカードの数" })).toBeVisible();
   await page.getByRole("heading", { name: "苦手な語" }).scrollIntoViewIfNeeded();
-  await shot(page, testInfo, "1. 統計: 月ごとに覚えたカードと、次のレベルまでの進み具合");
+  await shot(page, testInfo, "1. 統計: 覚えたカードの累計と月ごとの数、次のレベルまでの進み具合");
   await page.getByRole("link", { name: "苦手なカードを学習する" }).click();
   await expect(page.locator(".study-front")).toContainText("A tricky sentence.");
   await expect(page.getByText("残り 1 枚")).toBeVisible();
