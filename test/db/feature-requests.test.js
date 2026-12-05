@@ -121,7 +121,7 @@ describe("要望を出す", () => {
     const [old] = await rows();
     await pool.query("UPDATE feature_requests SET created_at = now() - interval '25 hours' WHERE id = $1", [old.id]);
     const res = await cleanupRoute();
-    expect(await res.json()).toEqual({ deleted: 0, forgotten: 1, disconnected: 0 });
+    expect(await res.json()).toMatchObject({ deleted: 0, forgotten: 1, disconnected: 0 });
     const r = await rows();
     expect(r).toHaveLength(2);
     expect(r[0].ip_hash).toBeNull();

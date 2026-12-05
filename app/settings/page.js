@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChangePasswordForm, RegenerateRecoveryForm } from "@/app/auth/AuthForms";
+import { ChangePasswordForm, DeleteAccountForm, RegenerateRecoveryForm } from "@/app/auth/AuthForms";
 import { logout } from "@/app/auth/actions";
 import { PasskeyManager } from "@/app/auth/PasskeyButtons";
 import ApiKeys from "@/app/account/ApiKeys";
@@ -9,6 +9,7 @@ import EndGuestButton from "@/app/try/EndGuestButton";
 import { listApiKeys, MAX_API_KEY_NAME_LENGTH, MAX_API_KEYS } from "@/lib/apiKeys";
 import { appOrigin, isHttpsApp } from "@/lib/appUrl";
 import { requireUser } from "@/lib/auth";
+import { INACTIVE_DAYS, WARN_DAYS_BEFORE } from "@/lib/accountLifecycle";
 import { pool } from "@/lib/db";
 import { getNewPerDay, NEW_PER_DAY_CHOICES } from "@/lib/due";
 import { GUEST_LIMITS, guestHoursLeft } from "@/lib/guest";
@@ -104,7 +105,7 @@ async function Learning({ userId }) {
       )}
       <h3>「知ってる」にした単語（{known.length} 語）</h3>
       <KnownWords words={known.map((r) => r.word)} />
-      <h3>カードの書き出し</h3>
+      <h3 id="export">カードの書き出し</h3>
       <p className="note small">
         自分のカードを、いつでもファイルで持ち出せます（すべての単語帳。学習の状態も入ります）。
       </p>
@@ -160,6 +161,17 @@ async function Account({ user }) {
           ログアウト
         </button>
       </form>
+      <h3>退会（アカウントの削除）</h3>
+      <p className="note small">
+        アカウントと、単語帳・カード・学習の記録・設定をすべて削除します。元に戻せません。
+        残したいカードは、先に「学習」のタブの <Link href="/settings#export">カードの書き出し</Link> で控えを取ってください。
+        公開している単語帳は、みんなの単語帳から消えます（ほかの人が取り込んだコピーは残ります）。
+      </p>
+      <p className="note small">
+        また、{INACTIVE_DAYS / 30}か月（{INACTIVE_DAYS}日）使わなかったアカウントは、自動で削除します（画面を開くか、AI のアプリから使うと、使ったことになります）。
+        お知らせを受け取っている人には、削除の{WARN_DAYS_BEFORE}日ほど前に予告を送ります。
+      </p>
+      <DeleteAccountForm />
     </section>
   );
 }

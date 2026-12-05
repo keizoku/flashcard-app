@@ -381,7 +381,7 @@ describe("OAuth: トークン", () => {
     vi.stubEnv("APP_URL", ORIGIN);
     await pool.query("UPDATE users SET terms_version = NULL WHERE id = $1", [me.id]);
     expect(await both()).toEqual([401, 400]);
-    await pool.query("UPDATE users SET terms_version = 1, guest_expires_at = now() + interval '1 hour' WHERE id = $1", [me.id]);
+    await pool.query("UPDATE users SET terms_version = 2, guest_expires_at = now() + interval '1 hour' WHERE id = $1", [me.id]);
     expect(await both()).toEqual([401, 400]);
     await pool.query("UPDATE users SET guest_expires_at = NULL WHERE id = $1", [me.id]);
     expect((await mcp(t.access_token)).status).toBe(200);

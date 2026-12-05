@@ -104,7 +104,7 @@ describe("API の鍵", () => {
     const { user, key } = await userWithKey();
     await pool.query("UPDATE users SET terms_version = NULL WHERE id = $1", [user.id]);
     expect(await authenticateApiKey(`Bearer ${key}`)).toBeNull();
-    await pool.query("UPDATE users SET terms_version = 1, guest_expires_at = now() - interval '1 minute' WHERE id = $1", [user.id]);
+    await pool.query("UPDATE users SET terms_version = 2, guest_expires_at = now() - interval '1 minute' WHERE id = $1", [user.id]);
     expect(await authenticateApiKey(`Bearer ${key}`)).toBeNull();
   });
 

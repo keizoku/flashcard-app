@@ -1,3 +1,4 @@
+import { touchActivity } from "@/lib/accountLifecycle";
 import { authenticateApiKey, takeRateLimit } from "@/lib/apiKeys";
 import { handleMcpBody } from "@/lib/mcp";
 import { authenticateAccessToken, resourceMetadataUrl, takeConnectionRate } from "@/lib/oauth";
@@ -23,6 +24,8 @@ export async function POST(request) {
   if (!(await (auth.keyId ? takeRateLimit(auth.keyId) : takeConnectionRate(auth.connectionId)))) {
     return rpcError(429, -32002, "呼び出しが多すぎます。1分ほど待ってください", { "retry-after": "60" });
   }
+  // AI のアプリから使ったときも「使った」とみなす（6か月使わないと、アカウントを消すため）
+  await touchActivity(auth.user.id);
   const text = await request.text();
   if (text.length > MAX_BODY_BYTES) return rpcError(413, -32600, "送られた内容が大きすぎます");
   let body;

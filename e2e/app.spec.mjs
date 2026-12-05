@@ -1202,7 +1202,7 @@ test("UI-29 利用規約: どの画面の下にもリンクがあり、ログイ
   await page.goto("/stats");
   await expect(page.getByRole("heading", { name: "統計" })).toBeVisible();
   const { rows } = await db().query("SELECT terms_version, terms_agreed_at FROM users WHERE id = $1", [old.id]);
-  expect(rows[0].terms_version).toBe(1);
+  expect(rows[0].terms_version).toBe(2);
   expect(rows[0].terms_agreed_at).not.toBeNull();
   await shot(page, testInfo, "3. 同意すると、ふつうに使える");
 });
@@ -1627,4 +1627,32 @@ test("UI-43 みんなの単語帳を「レベルに合う順」と「新しい�
   await page.getByRole("link", { name: "新しい順" }).click();
   await expect(page).toHaveURL(/sort=new/);
   expect(await names()).toEqual(["Easy video", "Fit video"]);
+});
+
+test("UI-44 設定のアカウントのタブから退会すると、ログインの画面に戻り、もうログインできない", async ({ page, context }, testInfo) => {
+  await createDeck(me.id, { name: "My deck" });
+  await loginAs(context, me);
+  await page.goto("/settings?tab=account");
+  await expect(page.getByRole("heading", { name: "退会（アカウントの削除）" })).toBeVisible();
+  await expect(page.getByText("6か月（180日）使わなかったアカウントは、自動で削除します", { exact: false })).toBeVisible();
+  const form = page.locator("form.delete-account");
+  await form.getByLabel("今のパスワード").fill("wrong-password");
+  await form.getByLabel("元に戻せないことを確かめました", { exact: false }).check();
+  await form.getByRole("button", { name: "アカウントを削除する" }).click();
+  await expect(form.getByRole("alert")).toHaveText("パスワードが違います");
+  await form.scrollIntoViewIfNeeded();
+  await shot(page, testInfo, "1. 退会の欄（パスワードがちがうとき）");
+  // 送ったあとは、入力欄とチェックが空に戻る（React のフォーム）。入れ直す
+  await form.getByLabel("今のパスワード").fill(PASSWORD);
+  await form.getByLabel("元に戻せないことを確かめました", { exact: false }).check();
+  await form.getByRole("button", { name: "アカウントを削除する" }).click();
+  await expect(page).toHaveURL(/\/login\?deleted=1/);
+  await expect(page.getByRole("status")).toContainText("アカウントを削除しました");
+  await shot(page, testInfo, "2. 削除したあとの、ログインの画面");
+  const { rows } = await db().query("SELECT count(*)::int AS n FROM users WHERE id = $1", [me.id]);
+  expect(rows[0].n).toBe(0);
+  await page.getByLabel("ID").fill(me.username);
+  await page.getByLabel("パスワード").fill(PASSWORD);
+  await page.getByRole("button", { name: "ログイン", exact: true }).click();
+  await expect(page.locator("form .error")).toHaveText("ID かパスワードが違います");
 });

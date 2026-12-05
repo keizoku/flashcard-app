@@ -93,6 +93,7 @@ erDiagram
 | 034_new_per_day.sql | 新しいカードの1日の上限（settings.new_per_day。初めは20） |
 | 035_fsrs.sql | 復習の間隔をカードごとに決める値（cards.fsrs_*、review_logs.prev_stability・prev_difficulty、settings.scheduler） |
 | 036_push_subscriptions.sql | 毎日のお知らせの送り先（push_subscriptions） |
+| 037_last_active.sql | 最後に使った日時と、自動で削除する前の予告を送った日時（users.last_active_at・inactive_warned_at）。前からのアカウントは、当てた日時から数える |
 
 決まり:
 - 当てたファイルは書き換えない。直すときは次の番号のファイルを足す

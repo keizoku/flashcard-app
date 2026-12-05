@@ -346,6 +346,8 @@ h2 { font-size: 1.1rem; margin: 0 0 8px; }
 .danger-button:hover { background: #c0392b; color: #fff; }
 .danger-button:disabled { opacity: 0.5; cursor: default; }
 .link-button.danger { color: #c0392b; }
+.add-form button.danger-button { background: transparent; color: #c0392b; border: 1px solid #c0392b; }
+.add-form button.danger-button:hover:not(:disabled) { background: #c0392b; color: #fff; }
 .form-row { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
 .ai-fieldset {
   border: 1px solid var(--border);

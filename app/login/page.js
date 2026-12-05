@@ -8,9 +8,14 @@ export const metadata = { title: "ログイン" };
 
 export default async function LoginPage({ searchParams }) {
   if (await getCurrentUser()) redirect("/");
-  const { next } = await searchParams;
+  const { next, deleted } = await searchParams;
   return (
     <main className="auth-page">
+      {deleted === "1" && (
+        <p className="notice" role="status">
+          アカウントを削除しました。これまで使っていただき、ありがとうございました。
+        </p>
+      )}
       <h1>ログイン</h1>
       <p className="note">前からお使いの方（メールアドレスで登録した方）は、そのメールアドレスが ID です。</p>
       <LoginForm next={typeof next === "string" ? next : ""} />

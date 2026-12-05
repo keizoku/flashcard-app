@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import Link from "next/link";
 import { TermsCheckbox } from "@/app/agree/AgreeForm";
 import { USERNAME_HINT, USERNAME_MAX } from "@/lib/username";
-import { changePassword, login, recoverPassword, regenerateRecoveryCode, signup } from "./actions";
+import { changePassword, deleteAccount, login, recoverPassword, regenerateRecoveryCode, signup } from "./actions";
 
 const MIN = 8;
 const LOGIN_ID_MAX = 254; // メールアドレスの長さの上限
@@ -205,5 +205,23 @@ export function RegenerateRecoveryForm() {
         </button>
       </form>
     </>
+  );
+}
+
+// 退会（アカウントの削除）。パスワードと、元に戻せないことの確認がいる
+export function DeleteAccountForm() {
+  const [state, action, pending] = useActionState(deleteAccount, { error: null });
+  return (
+    <form action={action} className="add-form auth-form delete-account">
+      <PasswordField name="password" label="今のパスワード" autoComplete="current-password" />
+      <label className="choice">
+        <input type="checkbox" name="confirm" required />
+        単語帳・カード・学習の記録がすべて消え、元に戻せないことを確かめました
+      </label>
+      <Error state={state} />
+      <button type="submit" className="danger-button" disabled={pending}>
+        {pending ? "削除中…" : "アカウントを削除する"}
+      </button>
+    </form>
   );
 }

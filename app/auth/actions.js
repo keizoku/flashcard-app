@@ -3,6 +3,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { deleteOwnAccount } from "@/lib/accountLifecycle";
 import { createAccount, findUserByUsername, renewRecoveryCode } from "@/lib/accounts";
 import { createSession, destroyOtherSessions, destroySession, requireUser } from "@/lib/auth";
 import { pool } from "@/lib/db";
@@ -131,4 +132,16 @@ export async function regenerateRecoveryCode(prevState, formData) {
     return { error: "今のパスワードが違います" };
   }
   return { error: null, recoveryCode: await renewRecoveryCode(user.id), version: Date.now() };
+}
+
+// ---- 退会 ------------------------------------------------------------------
+// アカウントを削除する（単語帳・カード・学習の記録もすべて消える。元に戻せない）。
+// 今のパスワードと、「元に戻せない」ことの確認のチェックが要る。消したら、ログインの画面へ
+export async function deleteAccount(prevState, formData) {
+  const user = await requireUser();
+  if (formData.get("confirm") !== "on") return { error: "確認のチェックを入れてください" };
+  const r = await deleteOwnAccount(user.id, formData.get("password"));
+  if (r.error) return r;
+  await destroySession();
+  redirect("/login?deleted=1");
 }

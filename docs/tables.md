@@ -58,9 +58,11 @@ PostgreSQL 17。全テーブルの全列を書く。テーブル同士の関係�
 | guest_expires_at | timestamptz | ○ | | おためしユーザーの期限（022）。この日時を過ぎたら、アカウントごと削除する。NULL = ふつうのユーザー |
 | terms_version | integer | ○ | | 同意した利用規約の版（026。`lib/terms.js` の `TERMS_VERSION`）。NULL = まだ同意していない（前からのアカウント・管理用の道具で作ったアカウント）。今の版と違えば、同意の画面（/agree）を出す |
 | terms_agreed_at | timestamptz | ○ | | 利用規約に同意した日時（026） |
+| last_active_at | timestamptz | | now() | 最後に使った日時（037）。画面を開く・AI のアプリから使うと、1時間に1回まで書き直す。180日より前なら、アカウントごと自動で削除する（管理者・おためしユーザーは除く）。037 より前からのアカウントは、037 を当てた日時 |
+| inactive_warned_at | timestamptz | ○ | | 自動で削除する前の予告（お知らせ）を送った日時（037）。使ったら NULL に戻す。NULL = まだ送っていない |
 
 - 主キー: `id`
-- インデックス: `users_username_idx`（一意、`username`）、`users_guest_expires_idx`（`guest_expires_at`、おためしユーザーだけ）
+- インデックス: `users_username_idx`（一意、`username`）、`users_guest_expires_idx`（`guest_expires_at`、おためしユーザーだけ）、`users_last_active_idx`（`last_active_at`）
 - おためしユーザーの `username` は `guest-<ランダム>`（ふつうの人は「guest」で始まる ID を使えない）、`password_hash` はどのパスワードとも合わない値（パスワードではログインできない）
 
 ## user_sessions
