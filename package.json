@@ -12,6 +12,7 @@
     "test:watch": "vitest",
     "test:ui": "node tools/test-runner/server.mjs",
     "test:e2e": "playwright test",
+    "screens": "playwright test --config playwright.screens.config.mjs",
     "test:report": "node tools/report/make-report.mjs"
   },
   "dependencies": {

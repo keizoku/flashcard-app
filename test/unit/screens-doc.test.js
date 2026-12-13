@@ -56,4 +56,11 @@ describe("画面設計書（docs/screens.md）", () => {
       expect(missing, `${s.id} のテストの ID`).toEqual([]);
     }
   });
+
+  test("DOC-08 一覧の画面すべてに写真があり、載せた写真のファイルがある。使っていない写真が残っていない", () => {
+    const used = [...md.matchAll(/src="images\/screens\/([^"]+)"/g)].map((m) => m[1]);
+    const files = readdirSync(path.join(process.cwd(), "docs/images/screens")).filter((f) => f.endsWith(".png"));
+    expect([...used].sort()).toEqual([...files].sort());
+    expect(screens.filter((s) => !used.includes(`${s.id}.png`)).map((s) => s.id)).toEqual([]);
+  });
 });

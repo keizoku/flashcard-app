@@ -79,7 +79,8 @@ h1 { margin: 0 0 4px; font-size: 1.6rem; }
 .add-form button:disabled { opacity: 0.6; cursor: default; }
 .error { color: #c0392b; margin: 0; font-size: 0.9rem; }
 
-.decks { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+/* 列の幅は、中身が長くても画面からはみ出さないように minmax(0, 1fr) にする（スマートフォン） */
+.decks { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .decks a {
   display: flex;
   justify-content: space-between;
@@ -600,6 +601,8 @@ kbd {
 .day-plot .col:first-of-type { border-radius: 4px 4px 0 0; }
 .day-total { font-size: 0.7rem; color: var(--muted); }
 .day-label { font-size: 0.7rem; color: var(--muted); text-align: center; padding-top: 4px; }
+/* 日付の数字を出さない日も、1行ぶんの高さを取る（取らないと、その日だけ棒の下の位置がずれる） */
+.day-label::before { content: "\200b"; }
 
 /* 管理者の画面 */
 .admin-group h3, .admin-page section > h3 { font-size: 1rem; margin: 16px 0 8px; }
@@ -720,7 +723,7 @@ kbd {
 .tag-filter { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 12px; }
 .tag-filter .tag-chip { cursor: pointer; }
 .tag-filter .tag-chip[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
-.deck-main { display: grid; gap: 6px; min-width: 0; }
+.deck-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; }
 .deck-tags { display: flex; flex-wrap: wrap; gap: 4px; }
 .deck-tags .tag-chip { font-size: 0.72rem; padding: 0 8px; color: var(--muted); }
 .tag-filter-box { display: grid; gap: 8px; margin: 0 0 12px; }
@@ -799,7 +802,7 @@ kbd {
 /* デッキ一覧の理解度 */
 .deck-progress { display: flex; align-items: center; gap: 8px; }
 .deck-progress-bar {
-  flex: 0 0 140px;
+  flex: 0 1 140px; /* せまい画面では、棒を縮める */
   height: 6px;
   border-radius: 3px;
   background: var(--st-new);

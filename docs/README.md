@@ -27,7 +27,7 @@
 - **コードを変えたら、同じコミットで設計書とテストも直す。** 設計書とコードが食い違ったら、コードが正しいとは限らないので、どちらが意図どおりかを確かめてから合わせる
 - 新しい機能・画面・テーブルを足したら、該当する文書に節を足し、[testing.md](testing.md) の対応表にテストを書き足す
 - 画面を足したら [screens.md](screens.md) の一覧に行と、くわしい節を足す（書き忘れると、単体テスト `test/unit/screens-doc.test.js` が失敗する）。
-  画面に並ぶもの・移る先を変えたときも、その画面の表を直す
+  画面に並ぶもの・移る先を変えたときも、その画面の表を直す。見た目を変えたら、写真も撮り直す（`docker compose run --rm e2e npm run screens`）
 - テストを足したら、名前の先頭に ID（`ST-11` など）を付け、[test-spec.md](test-spec.md) に条件と期待する結果の行を足す
 - テーブルを変えたら [tables.md](tables.md) の定義と [data-model.md](data-model.md) の図・履歴を直す（`db/migrations/` に足したファイル名も書く）。
   tables.md と DB が食い違うと、単体テスト（`test/db/schema-doc.test.js`）が失敗する

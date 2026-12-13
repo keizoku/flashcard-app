@@ -1656,3 +1656,46 @@ test("UI-44 設定のアカウントのタブから退会すると、ログイ�
   await page.getByRole("button", { name: "ログイン", exact: true }).click();
   await expect(page.locator("form .error")).toHaveText("ID かパスワードが違います");
 });
+
+test("UI-45 スマートフォンの幅で単語帳の一覧を開いても、行が右にはみ出さず、枚数まで見える", async ({ browser }, testInfo) => {
+  const deck = await createDeck(me.id, { name: "小さな台所の朝ごはん", transcript: TRANSCRIPT });
+  await createCard(deck, { front: "I was skeptical about the whole plan at first.", word: "skeptical" });
+  await createDeck(me.id, { name: "Averyveryveryveryveryveryverylongnamewithoutanyspaces" });
+  for (const width of [390, 320]) {
+    const context = await browser.newContext({ baseURL: "http://localhost:3200", locale: "ja-JP", viewport: { width, height: 700 }, hasTouch: true, isMobile: true });
+    await loginAs(context, me);
+    const page = await context.newPage();
+    await page.goto("/");
+    const row = page.locator("ul.decks > li").filter({ hasText: "小さな台所の朝ごはん" });
+    await expect(row.getByText(/理解度/)).toBeVisible();
+    const box = (sel) => row.locator(sel).boundingBox();
+    // 画面の幅より広い中身がない（あると、スマートフォンでは全体が縮んで表示されるか、右が切れる）
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    // 理解度の文字と枚数が重ならない
+    const [label, count] = [await box(".deck-progress-label"), await box(".deck-count")];
+    expect(label.x + label.width).toBeLessThanOrEqual(count.x);
+    expect(count.x + count.width).toBeLessThanOrEqual(width);
+    await shot(page, testInfo, `幅 ${width}px: 行が画面の中に収まり、枚数まで見える`);
+    await context.close();
+  }
+});
+
+test("UI-46 管理のグラフ（30日）: 日付の数字がある日とない日で、棒の下の位置がそろっている", async ({ page, context }, testInfo) => {
+  const admin = await createUser("admin");
+  const deck = await createDeck(me.id, { name: "Deck" });
+  for (let d = 0; d < 12; d++) {
+    await db().query(
+      "INSERT INTO review_logs (deck_id, remembered, prev_box, reviewed_at) VALUES ($1, true, 1, now() - make_interval(days => $2))",
+      [deck, d]
+    );
+  }
+  await loginAs(context, admin);
+  for (const [name, url] of [["管理", "/admin"], ["利用者", `/admin/users/${me.id}`]]) {
+    await page.goto(url);
+    const cols = page.locator(".admin-chart .admin-col");
+    await expect(cols).toHaveCount(12);
+    const bottoms = await cols.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().bottom)));
+    expect(new Set(bottoms).size, `${name}の棒の下の位置: ${bottoms.join(", ")}`).toBe(1);
+    await shot(page, testInfo, `${name}: 棒の下の位置がそろっている`);
+  }
+});

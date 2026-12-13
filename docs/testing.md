@@ -96,6 +96,16 @@ docker compose run --rm e2e
 - しくみ: `tools/report/make-report.mjs` が vitest と Playwright を JSON で実行し、`results.mjs` で ID ごとにまとめ、
   `render.mjs` で HTML にする。テスト実行ツールの画面は、ツールを起動して Chromium で「全部実行」を押して撮る
 
+## 画面設計書の写真
+
+```bash
+docker compose run --rm e2e npm run screens
+```
+
+[画面設計書](screens.md) に載せる写真を、`docs/images/screens/` に全部撮り直す（約1分）。画面のテストと同じしくみ
+（テスト用の DB `flashcard_e2e`、ポート 3200）を使い、見本のデータは `e2e/screens.shots.mjs` で作る。設定は `playwright.screens.config.mjs`。
+ふだんの画面のテストでは動かない。リポジトリは公開しているので、見本に本物の人のデータやほかの人の動画の絵を入れない。
+
 ## テストを書くときの決まり
 
 - 機能を足す・変えるときは、同じコミットでテストも足す・直す。バグを直すときは、先にそのバグで失敗するテストを書く

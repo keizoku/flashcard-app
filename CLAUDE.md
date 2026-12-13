@@ -15,7 +15,7 @@ YouTube の字幕から英文の暗記カードを作る、個人用のアプリ
 - バグを直すときは、先にそのバグで失敗するテストを書く
 - コミットの前にテストが走る（`.githooks/pre-commit`）。失敗したら直してからコミットする。`--no-verify` は使わない
 - テーブルを変えるときは `db/migrations/` に次の番号のファイルを足す（当てたファイルは書き換えない）。`docs/tables.md`（テーブル定義書）と `docs/data-model.md` も直す
-- 画面を足したり、並ぶもの・移る先を変えたりしたら、`docs/screens.md`（画面設計書）も直す
+- 画面を足したり、並ぶもの・移る先を変えたりしたら、`docs/screens.md`（画面設計書）も直す。見た目を変えたら、写真も撮り直す（`docker compose run --rm e2e npm run screens`）
 - ポート・サービス・環境変数を変えたら、`setup.sh` / `setup.ps1` と `docs/setup.md` も直す
 - コメント・画面の文言・設計書は、やさしい日本語で書く
 - npm のコマンドはコンテナの中で動かす（`docker compose exec app ...`）
