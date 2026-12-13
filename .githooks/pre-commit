@@ -3,9 +3,9 @@
 # （有効にする: git config core.hooksPath .githooks ／ 一度だけ飛ばす: git commit --no-verify）
 
 # Markdown だけの変更（設計書・README の修正など）ならテストしない。
-# ただし、テストが中身を確かめている文書（テスト仕様書・テーブル定義書）を変えたときはテストする
+# ただし、テストが中身を確かめている文書（テスト仕様書・テーブル定義書・画面設計書）を変えたときはテストする
 if git diff --cached --name-only --diff-filter=ACMRD | grep -v '\.md$' | grep -q . ||
-   git diff --cached --name-only --diff-filter=ACMRD | grep -qE '^docs/(test-spec|tables)\.md$'; then :; else
+   git diff --cached --name-only --diff-filter=ACMRD | grep -qE '^docs/(test-spec|tables|screens)\.md$'; then :; else
   exit 0
 fi
 

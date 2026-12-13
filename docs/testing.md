@@ -125,6 +125,7 @@ docker compose run --rm e2e
 | ID の決まり・復旧コード・トークン | `unit/username-recovery.test.js`、`unit/auth-token.test.js` |
 | ログインしていない人の転送（middleware） | `unit/middleware.test.js` |
 | テーブル定義書と DB が同じか（[tables](tables.md)） | `db/schema-doc.test.js` |
+| 画面設計書と `app/` の画面が同じか（[screens](screens.md)） | `unit/screens-doc.test.js` |
 | 025（メールアドレスから ID へ）が、今までのユーザーをどう変えるか | `db/migration-025.test.js` |
 | 利用規約と同意（登録・おためし・まだ同意していない人・版が上がったとき） | `db/terms.test.js` |
 | AI のアプリとつなぐ（API の鍵・MCP の窓口とツール・ほかの人のデータを読めないこと） | `db/api-mcp.test.js` |
