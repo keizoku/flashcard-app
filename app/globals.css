@@ -1142,6 +1142,7 @@ kbd {
 .ai-request h2 { font-size: 1rem; margin: 0 0 8px; }
 .ai-request p { margin: 0 0 8px; }
 .ai-request .form-buttons { margin: 0; }
+.ai-request .cancel-ask { flex-basis: 100%; font-weight: 600; }
 .ai-request-phrase { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .ai-request-phrase code { padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; overflow-wrap: anywhere; }
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import CancelAskButton from "@/app/components/CancelAskButton";
 import { askAiTranscript, cancelAiTranscript, transcriptAiStatus } from "./actions";
 
 const PHRASE = "flashcard の AI 待ちを片付けて";
@@ -90,9 +91,7 @@ export default function TranscriptAiPanel({ deckId, initialStatus, onDone }) {
       )}
       <p className="form-buttons">
         {status.pending ? (
-          <button type="button" className="secondary-button" onClick={() => run(cancelAiTranscript)} disabled={busy}>
-            頼むのをやめる
-          </button>
+          <CancelAskButton onCancel={() => run(cancelAiTranscript)} disabled={busy} />
         ) : (
           <button type="button" onClick={() => run(askAiTranscript)} disabled={busy}>
             {status.done ? "もう一度 AI に頼む" : "字幕の整えを AI に頼む"}

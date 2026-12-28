@@ -1310,6 +1310,7 @@ test("UI-32 AI に解説を頼む（試作）: 鍵があると画面に出る。
   await expect(panel.getByText("AI 待ち 2 枚")).toBeVisible();
   await expect(panel.getByText("flashcard の AI 待ちを片付けて")).toBeVisible();
   await panel.getByRole("button", { name: "頼むのをやめる" }).click();
+  await panel.getByRole("button", { name: "依頼を取り消す" }).click();
   await expect(panel.getByText("AI 待ち 2 枚")).toHaveCount(0);
   expect((await call("get_ai_requests")).pending).toBe(0);
 
@@ -1697,5 +1698,65 @@ test("UI-46 管理のグラフ（30日）: 日付の数字がある日とない�
     const bottoms = await cols.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().bottom)));
     expect(new Set(bottoms).size, `${name}の棒の下の位置: ${bottoms.join(", ")}`).toBe(1);
     await shot(page, testInfo, `${name}: 棒の下の位置がそろっている`);
+  }
+});
+
+test("UI-47 「AI に頼む」のあと同じ場所を続けて押しても、依頼は消えない。やめるときは、確かめてから取り消す（カードの解説・字幕の整え）", async ({ page, context }, testInfo) => {
+  const deck = await createDeck(me.id, { name: "Friends S1", transcript: "0:05\nI was skeptical about the whole plan at first" });
+  await createCard(deck, { front: "I was skeptical about it.", word: "skeptical" });
+  await loginAs(context, me);
+  await page.goto("/settings?tab=ai");
+  await page.getByLabel(/単語帳・カードの内容が渡り/).check();
+  await page.getByRole("button", { name: "API の鍵を作る" }).click();
+  await expect(page.getByLabel("API の鍵")).toBeVisible();
+
+  const panel = page.locator(".ai-request");
+  const cases = [
+    {
+      name: "カードの解説",
+      open: () => page.goto(`/decks/${deck}`),
+      ask: "1 枚を AI に頼む",
+      waiting: "AI 待ち 1 枚",
+      pending: "SELECT count(*)::int AS n FROM card_ai_requests WHERE done_at IS NULL",
+    },
+    {
+      name: "字幕の整え",
+      open: async () => {
+        await page.goto(`/decks/${deck}/import`);
+        await page.getByRole("button", { name: "文を探す" }).click();
+      },
+      ask: "字幕の整えを AI に頼む",
+      waiting: "AI 待ち（1 回分のうち 0 回分が済み）",
+      pending: null,
+    },
+  ];
+  for (const c of cases) {
+    await c.open();
+    const ask = panel.getByRole("button", { name: c.ask });
+    await expect(ask).toBeVisible();
+    await ask.scrollIntoViewIfNeeded();
+    await ask.click();
+    await expect(panel.getByText(c.waiting)).toBeVisible();
+    // 入れ替わって出たボタンを、続けて2回押す（頼むボタンを押しすぎたとき）
+    const cancel = panel.getByRole("button", { name: "頼むのをやめる" });
+    await expect(cancel).toBeEnabled();
+    const box = await cancel.boundingBox();
+    const at = [box.x + box.width / 2, box.y + box.height / 2];
+    await page.mouse.click(...at);
+    await page.mouse.click(...at);
+    await page.waitForTimeout(500);
+    await expect(panel.getByText(c.waiting)).toBeVisible();
+    if (c.pending) expect((await db().query(c.pending)).rows[0].n).toBe(1);
+
+    // 「このまま待つ」で元に戻る。「依頼を取り消す」で、はじめて消える
+    if (await cancel.isVisible()) await cancel.click();
+    await shot(page, testInfo, `${c.name}: やめる前に確かめる`);
+    await panel.getByRole("button", { name: "このまま待つ" }).click();
+    await expect(panel.getByText(c.waiting)).toBeVisible();
+    await cancel.click();
+    await panel.getByRole("button", { name: "依頼を取り消す" }).click();
+    await expect(panel.getByText(c.waiting)).toHaveCount(0);
+    await expect(ask).toBeVisible();
+    if (c.pending) expect((await db().query(c.pending)).rows[0].n).toBe(0);
   }
 });

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
+import CancelAskButton from "@/app/components/CancelAskButton";
 import { aiStatus, askAi, cancelAi } from "./aiRequestActions";
 
 const PHRASE = "flashcard の AI 待ちを片付けて";
@@ -87,11 +88,7 @@ export default function AiRequestPanel({ deckId, missingCount, pendingCount, don
             {canAsk} 枚を AI に頼む
           </button>
         )}
-        {pendingCount > 0 && (
-          <button type="button" className="secondary-button" onClick={() => run(cancelAi)} disabled={busy}>
-            頼むのをやめる
-          </button>
-        )}
+        {pendingCount > 0 && <CancelAskButton onCancel={() => run(cancelAi)} disabled={busy} />}
       </p>
       {error && (
         <p className="error" role="alert">
