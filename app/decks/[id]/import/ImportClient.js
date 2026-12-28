@@ -18,7 +18,8 @@ function firstStageWithCandidates(stages) {
 }
 
 // aiStatus: AI のアプリとつないでいれば、字幕の整えの依頼の状態（つないでいなければ null）
-export default function ImportClient({ deckId, initialUrl, initialText, aiStatus = null }) {
+// maxCards: 一度に登録できる数。これより多く選んだら、知らせてから、上から maxCards 個だけを登録する
+export default function ImportClient({ deckId, initialUrl, initialText, aiStatus = null, maxCards }) {
   const router = useRouter();
   const [text, setText] = useState(initialText);
   const [url, setUrl] = useState(initialUrl);
@@ -27,6 +28,7 @@ export default function ImportClient({ deckId, initialUrl, initialText, aiStatus
   const [selected, setSelected] = useState({}); // 文 → { back }
   const [error, setError] = useState(null);
   const [pending, startTransition] = useTransition();
+  const limitDialog = useRef(null);
 
   function applyResult(r, keepSelection) {
     setResult(r);
@@ -121,6 +123,7 @@ export default function ImportClient({ deckId, initialUrl, initialText, aiStatus
     const all = STAGES.flatMap((n) => result.stages[n]);
     const items = all
       .filter((c) => selected[c.sentence])
+      .slice(0, maxCards)
       .map((c) => ({
         sentence: c.sentence,
         start: c.start,
@@ -323,9 +326,28 @@ export default function ImportClient({ deckId, initialUrl, initialText, aiStatus
           )}
           {selectedCount > 0 && (
             <div className="register-bar">
-              <button type="button" onClick={register} disabled={pending}>
+              <button
+                type="button"
+                onClick={() => (selectedCount > maxCards ? limitDialog.current.showModal() : register())}
+                disabled={pending}
+              >
                 {pending ? "処理中…" : `選んだ ${selectedCount} 文をカードに登録`}
               </button>
+              {/* 登録のボタンを続けて押しても OK に当たらないように、画面の真ん中に出す */}
+              <dialog ref={limitDialog} className="limit-dialog" aria-labelledby="limit-message">
+                <p id="limit-message">
+                  {selectedCount} 個選んでいますが、登録されるのは {maxCards} 個までです。
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    limitDialog.current.close();
+                    register();
+                  }}
+                >
+                  OK
+                </button>
+              </dialog>
             </div>
           )}
         </section>

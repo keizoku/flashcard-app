@@ -7,7 +7,7 @@ import { pool } from "@/lib/db";
 import { analyzeWithState, loadContext } from "@/lib/comprehension";
 import { buildSentencePrompts, parseAiSentences, saveSentences } from "@/lib/sentences";
 import { replaceCardTargets } from "@/lib/targets";
-import { MAX_STAGE, MAX_TRANSCRIPT_LENGTH, parseSegments } from "@/lib/transcript";
+import { MAX_REGISTER_CARDS, MAX_STAGE, MAX_TRANSCRIPT_LENGTH, parseSegments } from "@/lib/transcript";
 import {
   cancelTranscriptSentences,
   getTranscriptAiStatus,
@@ -16,7 +16,6 @@ import {
 import { parseVideoId } from "@/lib/youtube";
 
 const MAX_TEXT_LENGTH = 500;
-const MAX_ITEMS = 200;
 
 // 字幕を解析して i+1 の候補を返す。字幕と URL はデッキに保存する
 // このユーザーのデッキなら、その ID を返す
@@ -118,7 +117,7 @@ export async function registerCards({ deckId: deckIdArg, items }) {
   const { user, deckId } = await ownedDeck(deckIdArg);
   if (!deckId) return { error: "この単語帳は見つかりません" };
   if (!Array.isArray(items) || items.length === 0) return { error: "登録する文を選んでください" };
-  if (items.length > MAX_ITEMS) return { error: `一度に登録できるのは ${MAX_ITEMS} 枚までです` };
+  if (items.length > MAX_REGISTER_CARDS) return { error: `一度に登録できるのは ${MAX_REGISTER_CARDS} 枚までです` };
 
   const cards = [];
   for (const item of items) {

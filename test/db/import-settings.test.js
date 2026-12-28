@@ -91,6 +91,21 @@ describe("字幕の取り込み", () => {
     expect((await pool.query("SELECT 1 FROM cards")).rowCount).toBe(0);
   });
 
+  test("IM-09 registerCards: 一度に200枚まで。201枚ならエラーにして、1枚も作らない", async () => {
+    const deck = await createDeck(me.id);
+    const items = (n) =>
+      Array.from({ length: n }, (_, i) => ({
+        sentence: `I was skeptical about plan ${i}.`,
+        start: null,
+        targets: [{ form: "skeptical", lemma: "skeptical" }],
+      }));
+    const count = async () => (await pool.query("SELECT count(*)::int AS n FROM cards")).rows[0].n;
+    expect((await registerCards({ deckId: deck, items: items(201) })).error).toMatch(/200 枚まで/);
+    expect(await count()).toBe(0);
+    expect(await registerCards({ deckId: deck, items: items(200) })).toEqual({ error: null, count: 200 });
+    expect(await count()).toBe(200);
+  });
+
   test("IM-06 importSentences: AI で整えた文を保存し、登録済みのカードを新しい文で上書きする", async () => {
     const deck = await createDeck(me.id, { transcript: "0:05 i was skeptical about the whole" });
     const card = await createCard(deck, { front: "i was skeptical about the whole", targets: [{ word: "skeptical", form: "skeptical" }] });

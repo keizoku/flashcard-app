@@ -1760,3 +1760,38 @@ test("UI-47 「AI に頼む」のあと同じ場所を続けて押しても、�
     if (c.pending) expect((await db().query(c.pending)).rows[0].n).toBe(0);
   }
 });
+
+test("UI-48 文を200個より多く選んで登録すると、200個までと知らせる。OK を押すと、上から200個を登録する（ちょうど200個なら知らせない）", async ({ page, context }, testInfo) => {
+  // 知らない語が1つずつ入った文を、n 個つくる
+  const az = "abcdefghijklmnopqrstuvwxyz";
+  const sentences = (n, head) =>
+    Array.from({ length: n }, (_, i) => `I think this is a very ${head}${az[Math.floor(i / 26)]}${az[i % 26]}q day for us.`);
+  const transcript = (list) => list.map((s, i) => `${Math.floor(i / 60)}:${String(i % 60).padStart(2, "0")}\n${s}`).join("\n");
+  const fronts = async (deck) =>
+    (await db().query("SELECT front FROM cards WHERE deck_id = $1 ORDER BY id", [deck])).rows.map((r) => r.front);
+  await loginAs(context, me);
+
+  const many = sentences(235, "zorb");
+  const deck = await createDeck(me.id, { name: "長い動画", transcript: transcript(many) });
+  await page.goto(`/decks/${deck}/import`);
+  await page.getByRole("button", { name: "すべて選ぶ（235 文）" }).click();
+  const register = page.getByRole("button", { name: "選んだ 235 文をカードに登録" });
+  await register.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("235 個選んでいますが、登録されるのは 200 個までです。")).toBeVisible();
+  await expect(dialog.getByRole("button")).toHaveText(["OK"]);
+  expect(await fronts(deck)).toEqual([]);
+  await shot(page, testInfo, "1. 200個までと知らせる。まだ登録していない");
+
+  await dialog.getByRole("button", { name: "OK" }).click();
+  await expect(page).toHaveURL(new RegExp(`/decks/${deck}$`));
+  expect(await fronts(deck)).toEqual(many.slice(0, 200));
+  await shot(page, testInfo, "2. OK を押すと、上から200個が登録される");
+
+  const just = await createDeck(me.id, { name: "ちょうど200個", transcript: transcript(sentences(200, "blim")) });
+  await page.goto(`/decks/${just}/import`);
+  await page.getByRole("button", { name: "すべて選ぶ（200 文）" }).click();
+  await page.getByRole("button", { name: "選んだ 200 文をカードに登録" }).click();
+  await expect(page).toHaveURL(new RegExp(`/decks/${just}$`));
+  expect(await fronts(just)).toHaveLength(200);
+});

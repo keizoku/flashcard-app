@@ -6,6 +6,7 @@ import { pool } from "@/lib/db";
 import { hasAiConnection } from "@/lib/oauth";
 import { aiCaptionRequestText, CAPTION_HELP_TITLE, CAPTION_HELP_TITLE_ONLY } from "@/lib/aiCaptionRequest";
 import { getSettings } from "@/lib/settings";
+import { MAX_REGISTER_CARDS } from "@/lib/transcript";
 import { getTranscriptAiStatus } from "@/lib/transcriptAiRequests";
 import { CAPTION_HELP_CLOSED, CAPTION_HELP_COOKIE } from "@/lib/uiPrefs";
 import { videoUrl } from "@/lib/youtube";
@@ -67,6 +68,7 @@ export default async function ImportPage({ params }) {
         initialUrl={deck.video_id ? videoUrl(deck.video_id) : ""}
         initialText={deck.transcript ?? ""}
         aiStatus={aiStatus}
+        maxCards={MAX_REGISTER_CARDS}
       />
     </main>
   );
